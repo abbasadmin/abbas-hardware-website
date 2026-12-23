@@ -30,3 +30,11 @@
 .brand-chip{background:#fff;color:#17324a;border:1px solid #d6dee8;border-radius:999px;padding:8px 14px;font-size:13px}
 .brand-chip:hover{border-color:#c28a20;background:#fff8e8}
 @media(max-width:520px){.catalogue-tools{grid-template-columns:1fr}}
+
+
+/* Public catalogue stock availability labels */
+.stock-badge{display:inline-block;width:max-content;margin:6px 0;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.4}
+.stock-badge.in-stock{background:#e7f7ed;color:#176b37}
+.stock-badge.out-of-stock{background:#feecec;color:#a32121}
+.product-card .stock-badge{margin:3px 0 5px}
+.product-modal-box .stock-badge{margin:8px 0}

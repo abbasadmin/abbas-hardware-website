@@ -21,3 +21,12 @@
 .modal-product-price{font-size:20px;color:#102b43}
 .modal-note{color:#64748b;font-size:14px;margin:12px 0 18px}
 @media(max-width:420px){.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-card{padding:9px}.product-card img,.product-no-image{height:96px}.product-modal-box{padding:18px}}
+
+/* Product search and brand discovery */
+.catalogue-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;max-width:720px;margin:22px 0 16px}
+.catalogue-search-label{font-size:13px;font-weight:700;color:#34465a}
+.catalogue-tools input,.catalogue-tools select{width:100%;min-width:0;padding:12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font:inherit}
+.brand-list{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+.brand-chip{background:#fff;color:#17324a;border:1px solid #d6dee8;border-radius:999px;padding:8px 14px;font-size:13px}
+.brand-chip:hover{border-color:#c28a20;background:#fff8e8}
+@media(max-width:520px){.catalogue-tools{grid-template-columns:1fr}}

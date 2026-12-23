@@ -15,8 +15,18 @@ else {
   modal.innerHTML = '<div class="product-modal-backdrop" data-close-modal></div><div class="product-modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-product-name"><button class="modal-close" type="button" aria-label="Close">×</button><div id="modal-product-content"></div></div>';
   document.body.appendChild(modal);
   const closeModal=()=>{modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");};
+  const logProductEvent=(p,eventType)=>{
+   // Store anonymous product-interest events; no customer identity or personal data is collected.
+   db.from("product_clicks").insert({product_id:p.id,product_name:p.name,event_type:eventType}).then(({error})=>{
+    if(error) console.warn("Product event could not be recorded:",error.message);
+   });
+  };
   const openProduct=(p)=>{
-   document.getElementById("modal-product-content").innerHTML=`${p.photo_url?`<img class="modal-product-image" src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}">`:''}<h2 id="modal-product-name">${escapeHtml(p.name)}</h2><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p><strong class="modal-product-price">₹${Number(p.price).toLocaleString("en-IN")}</strong><p class="modal-note">For availability and latest price, contact Abbas Hardware.</p><a class="cta" href="https://wa.me/918072139638?text=${encodeURIComponent("Hi, I would like to enquire about "+p.name)}" target="_blank" rel="noopener">Enquire on WhatsApp</a>`;
+   logProductEvent(p,"product_view");
+   const details=[p.brand,p.category].filter(Boolean).join(" · ");
+   const message="Hi Abbas Hardware, I am interested in this product.\nProduct: "+p.name+(details?"\nBrand/Category: "+details:"")+"\nPlease share the price and availability.";
+   document.getElementById("modal-product-content").innerHTML=`${p.photo_url?`<img class="modal-product-image" src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}">`:''}<h2 id="modal-product-name">${escapeHtml(p.name)}</h2><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p><strong class="modal-product-price">₹${Number(p.price).toLocaleString("en-IN")}</strong><p class="modal-note">For availability and latest price, contact Abbas Hardware.</p><a class="cta" id="product-whatsapp-enquiry" href="https://wa.me/918072139638?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">Enquire on WhatsApp</a>`;
+   document.getElementById("product-whatsapp-enquiry").addEventListener("click",()=>logProductEvent(p,"whatsapp_enquiry"));
    modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");
   };
   list.addEventListener("click",e=>{const card=e.target.closest("[data-product-index]");if(card)openProduct(data[Number(card.dataset.productIndex)]);});

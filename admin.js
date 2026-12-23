@@ -185,9 +185,15 @@ async function loadProducts() {
    $("photo").value = p.photo_url || "";
 
    selectedImage = null;
-   picker.value = "";
-   preview.style.display = "none";
+picker.value = "";
 
+if (p.photo_url) {
+ preview.src = p.photo_url;
+ preview.style.display = "block";
+} else {
+ preview.style.display = "none";
+ preview.removeAttribute("src");
+}
    window.scrollTo(0, 0);
   });
 

@@ -22,10 +22,33 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": "Abbas Hardware",
-    "alternateName": "Abbas Hardware Vadapalani",
-    "url": "https://abbas-hardware-website.vercel.app/"
+    "@graph": [
+      {
+        "@type": "HardwareStore",
+        "@id": "https://abbas-hardware-website.vercel.app/#business",
+        "name": "Abbas Hardware",
+        "alternateName": "Abbas Hardware Vadapalani",
+        "url": "https://abbas-hardware-website.vercel.app/",
+        "description": "Abbas Hardware is a hardware store in Vadapalani, Chennai. Browse hardware products, tools, electrical and plumbing supplies.",
+        "telephone": ["+91-80721-39638", "+91-70921-23070"],
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "92/10, Jawaharlal Nehru Road, 100 Feet Road, Vadapalani",
+          "addressLocality": "Chennai",
+          "addressRegion": "Tamil Nadu",
+          "postalCode": "600026",
+          "addressCountry": "IN"
+        },
+        "sameAs": ["https://instagram.com/abbas_hardware_0077"]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://abbas-hardware-website.vercel.app/#website",
+        "name": "Abbas Hardware",
+        "alternateName": "Abbas Hardware Vadapalani",
+        "url": "https://abbas-hardware-website.vercel.app/"
+      }
+    ]
   }
   </script>
   <link rel="stylesheet" href="style.css">

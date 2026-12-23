@@ -38,3 +38,26 @@
 .stock-badge.out-of-stock{background:#feecec;color:#a32121}
 .product-card .stock-badge{margin:3px 0 5px}
 .product-modal-box .stock-badge{margin:8px 0}
+
+
+/* Compact, colourful brand wordmark strip in the home-page footer */
+.footer-brands{max-width:1120px;margin:0 auto;padding:30px 24px 18px;text-align:center}
+.footer-brands h2{font-size:18px;letter-spacing:1px;color:#24384c;margin:0 0 18px}
+.footer-brand-list{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 22px}
+.footer-brand{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:5px 9px;font-weight:800;font-size:clamp(14px,1.5vw,19px);white-space:nowrap;letter-spacing:-.4px}
+.footer-brand.sleek{background:#c9282d;color:#fff;font-style:italic;padding:5px 14px}
+.footer-brand.faber{background:#164f3a;color:#fff;letter-spacing:2px;padding:7px 13px}
+.footer-brand.hettich{color:#20252b;font-weight:700}.footer-brand.hettich:after{content:"";width:18px;height:4px;margin-left:5px;background:linear-gradient(90deg,#f2cf26 0 33%,#28a5d8 33% 66%,#e44846 66%)}
+.footer-brand.jolly{font-family:Georgia,serif;font-style:italic;color:#222;font-weight:500}
+.footer-brand.ebco{background:#14518a;color:#fff;border-radius:50%;padding:6px 14px}
+.footer-brand.europa{background:#d52d2d;color:#fff;letter-spacing:1px;padding:5px 12px}
+.footer-brand.fevicol{color:#16447e;letter-spacing:1px}
+.footer-brand.ozone{color:#171717;letter-spacing:1px}
+.footer-brand.sris{font-family:Georgia,serif;font-style:italic;color:#9a5a37}
+.footer-brand.godrej{color:#198c61;font-style:italic}
+.footer-brand.hardwyn{color:#b51f2b}
+.footer-brand.dorma{color:#202020;border-top:5px solid #c92735}
+.footer-brand.qubn{color:#111;font-size:20px}
+.footer-brand.hablo{color:#252525;letter-spacing:1px}
+.hablo-mark{display:inline-grid;place-items:center;width:25px;height:25px;margin-right:6px;background:#f47b20;color:#fff;font-weight:900;font-style:italic;clip-path:polygon(0 0,38% 0,38% 32%,64% 32%,64% 0,100% 0,100% 100%,64% 100%,64% 62%,38% 62%,38% 100%,0 100%)}
+@media(max-width:520px){.footer-brands{padding:25px 14px 12px}.footer-brand-list{gap:9px 12px}.footer-brand{font-size:14px;min-height:34px}}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="13" fill="#172b24"/>
+  <path d="M32 8 5 22v7h54v-7L32 8Z" fill="#d9ad58"/>
+  <path d="M12 32h40v22H12z" fill="#f7f2e8"/>
+  <path d="M18 37h8v15h-8zm20 0h8v15h-8z" fill="#172b24"/>
+  <text x="32" y="29" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#172b24">AH</text>
+</svg>

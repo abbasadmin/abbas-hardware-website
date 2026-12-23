@@ -76,6 +76,7 @@ $("login-form").addEventListener("submit", async e => {
   $("login-panel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   loadProducts();
+  loadProductInterest();
  }
 });
 
@@ -219,3 +220,38 @@ function esc(s) {
  }[c]));
 }
 
+
+
+// Product interest report: views and WhatsApp enquiry-button clicks.
+async function loadProductInterest() {
+ const target = $("product-interest");
+ if (!target) return;
+ target.textContent = "Loading product activity…";
+ const { data, error } = await db.from("product_clicks")
+  .select("product_name,event_type,created_at")
+  .order("created_at", { ascending: false })
+  .limit(100);
+ if (error) {
+  target.textContent = "Could not load product activity: " + error.message;
+  return;
+ }
+ if (!data || !data.length) {
+  target.textContent = "No product activity recorded yet.";
+  return;
+ }
+ const counts = {};
+ data.forEach(row => {
+  const key = row.product_name;
+  counts[key] ||= { views: 0, enquiries: 0 };
+  if (row.event_type === "product_view") counts[key].views++;
+  if (row.event_type === "whatsapp_enquiry") counts[key].enquiries++;
+ });
+ const summary = Object.entries(counts).map(([name, c]) =>
+  `<div class="adminrow"><span><b>${esc(name)}</b><br><small>${c.views} product views · ${c.enquiries} WhatsApp button clicks</small></span></div>`
+ ).join("");
+ const recent = data.slice(0, 20).map(row =>
+  `<div class="adminrow"><span><b>${esc(row.product_name)}</b><br><small>${row.event_type === "product_view" ? "Product viewed" : "WhatsApp enquiry button clicked"} · ${new Date(row.created_at).toLocaleString("en-IN")}</small></span></div>`
+ ).join("");
+ target.innerHTML = "<h3>Product summary (latest 100 events)</h3>" + summary +
+  "<h3>Recent activity</h3>" + recent;
+}

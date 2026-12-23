@@ -125,7 +125,8 @@ $("product-form").addEventListener("submit", async e => {
   brand: $("brand").value.trim(),
   category: $("category").value.trim(),
   price: Number($("price").value),
-  photo_url: photoUrl
+  photo_url: photoUrl,
+  stock_status: $("stock-status").value
  };
 
  const result = id
@@ -166,7 +167,7 @@ async function loadProducts() {
 
  $("admin-products").innerHTML = (data || []).map(p =>
   `<div class="adminrow">
-   <span><b>${esc(p.name)}</b> · ₹${Number(p.price).toLocaleString("en-IN")}</span>
+   <span><b>${esc(p.name)}</b> · ₹${Number(p.price).toLocaleString("en-IN")} · ${p.stock_status === "out_of_stock" ? "Out of Stock" : "In Stock"}</span>
    <span>
     <button class="secondary" data-edit="${p.id}">Edit</button>
     <button class="danger" data-del="${p.id}">Delete</button>
@@ -184,6 +185,7 @@ async function loadProducts() {
    $("category").value = p.category || "";
    $("price").value = p.price;
    $("photo").value = p.photo_url || "";
+   $("stock-status").value = p.stock_status || "in_stock";
 
    selectedImage = null;
 picker.value = "";

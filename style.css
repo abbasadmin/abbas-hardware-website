@@ -283,3 +283,7 @@ input::placeholder{color:#91a0ae}
 
 /* Keep DORMA brand name readable on the dark footer */
 .footer-brand.dorma{color:#f0f2f4;border-top-color:#d8ad5b}
+
+
+/* Keep FEVICOL brand name readable on the dark footer */
+.footer-brand.fevicol{color:#f0f2f4}

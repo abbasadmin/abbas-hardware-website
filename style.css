@@ -169,3 +169,9 @@ input::placeholder{color:#91a0ae}
 .empty{color:#a6b3c0}
 .adminrow{border-bottom-color:#344456}
 @media(prefers-color-scheme:light){:root{color-scheme:dark}}
+
+
+/* Recognizable WhatsApp brand icon and contact link */
+.whatsapp-link{display:inline-flex;align-items:center;gap:7px;color:#25d366!important;font-weight:700;text-decoration:none}
+.whatsapp-link:hover{color:#55e68b!important;text-decoration:underline}
+.whatsapp-icon{display:inline-block;width:21px;height:21px;flex:0 0 21px;vertical-align:middle}

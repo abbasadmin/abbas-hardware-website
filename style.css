@@ -175,3 +175,73 @@ input::placeholder{color:#91a0ae}
 .whatsapp-link{display:inline-flex;align-items:center;gap:7px;color:#25d366!important;font-weight:700;text-decoration:none}
 .whatsapp-link:hover{color:#55e68b!important;text-decoration:underline}
 .whatsapp-icon{display:inline-block;width:21px;height:21px;flex:0 0 21px;vertical-align:middle}
+
+
+/* Mobile-first refinements: comfortable spacing, touch targets and clean small-screen layout */
+@media(max-width:700px){
+  html{scroll-padding-top:118px}
+  body{overflow-x:hidden;-webkit-text-size-adjust:100%}
+  .top{min-height:32px;padding:7px 16px;font-size:11px;letter-spacing:.2px}
+  nav{position:sticky;top:0;padding:11px 16px 9px;gap:10px}
+  .brand{gap:10px;font-size:13px;letter-spacing:.7px}
+  .brand b{width:40px;height:40px;border-radius:8px;font-size:15px}
+  .brand small{font-size:8px;letter-spacing:1.6px}
+  .navlinks{display:flex;align-items:center;gap:8px;width:100%;margin:0 -2px;padding:2px 2px 7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .navlinks::-webkit-scrollbar{display:none}
+  .navlinks a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid #354657;border-radius:5px;font-size:12px}
+  .navlinks a:active{background:#d8ad5b;color:#101b28}
+  .hero{min-height:360px;padding:48px 20px 52px}
+  .hero:after{right:-235px;opacity:.65}
+  .hero .eyebrow{font-size:10px;letter-spacing:2.6px}
+  .hero h1{font-size:clamp(38px,10vw,54px);line-height:1.06;letter-spacing:-1.5px;margin-bottom:15px}
+  .hero>p:not(.eyebrow){font-size:14px;line-height:1.7;max-width:34rem}
+  .hero .catalogue-cta{min-height:48px;padding:12px 17px;margin-top:17px}
+  .section{padding:43px 16px}
+  .section h2{font-size:27px}
+  .muted{font-size:13px;line-height:1.6}
+  .catalogue-tools{grid-template-columns:minmax(0,1fr);gap:6px;margin:20px 0 15px}
+  .catalogue-search-label{margin:8px 0 0;font-size:10px}
+  .catalogue-tools input,.catalogue-tools select{min-height:46px;padding:11px 12px;font-size:16px}
+  .brand-list{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 1px 8px;margin:12px -1px 15px}
+  .brand-list::-webkit-scrollbar{display:none}
+  .brand-chip{flex:0 0 auto;min-height:38px;padding:8px 13px}
+  .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .product-card{min-width:0;padding:9px;border-radius:6px}
+  .product-card img,.product-no-image{height:clamp(88px,27vw,116px)}
+  .product-card h3{font-size:13px;line-height:1.35;margin:9px 0 4px;overflow-wrap:anywhere}
+  .product-card p{font-size:11px;line-height:1.4;min-height:16px;overflow-wrap:anywhere}
+  .product-card strong{font-size:13px}
+  .view-product{font-size:10px;margin-top:7px}
+  .stock-badge{font-size:9px;padding:4px 6px}
+  .contact{margin:0 12px 32px;padding:23px 17px;border-radius:7px}
+  .contact p{font-size:13px;overflow-wrap:anywhere}
+  .contact a{display:inline-flex;align-items:center;min-height:36px}
+  .whatsapp-link{gap:6px}
+  .whatsapp-icon{width:19px;height:19px;flex-basis:19px}
+  .footer-brands{padding:25px 14px 15px}
+  .footer-brand-list{gap:8px 10px}
+  .footer-brand{min-height:32px;padding:4px 7px;font-size:12px}
+  footer{padding:19px 12px;font-size:11px}
+  .product-modal{padding:10px;align-items:flex-end}
+  .product-modal-box{width:100%;max-height:88dvh;padding:19px 16px calc(18px + env(safe-area-inset-bottom));border-radius:14px 14px 8px 8px}
+  .modal-product-image{height:min(34dvh,250px)}
+  .product-modal-box h2{font-size:21px;line-height:1.3}
+  .modal-product-price{font-size:19px}
+  .product-modal-box .cta{display:flex;justify-content:center;align-items:center;min-height:48px;margin-top:14px}
+}
+@media(max-width:380px){
+  .top{font-size:10px}
+  nav{padding-left:12px;padding-right:12px}
+  .navlinks{gap:6px}
+  .navlinks a{padding:0 10px;font-size:11px}
+  .hero{padding-left:17px;padding-right:17px}
+  .section{padding-left:12px;padding-right:12px}
+  .products{gap:8px}
+  .product-card{padding:8px}
+  .contact{margin-left:8px;margin-right:8px;padding:20px 14px}
+}
+@media(hover:none){
+  .product-card:hover{transform:none}
+  .product-card:active{border-color:#d8ad5b;transform:scale(.985)}
+  .brand-chip:active{background:#d8ad5b;color:#101b28}
+}

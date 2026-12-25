@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101b28"/><stop offset="1" stop-color="#1b3044"/></linearGradient></defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<path d="M0 520 1200 260v370H0z" fill="#d8ad5b" opacity=".08"/>
+<rect x="82" y="95" width="116" height="116" rx="24" fill="#d8ad5b"/>
+<text x="140" y="171" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="800" fill="#101b28">AH</text>
+<text x="82" y="315" font-family="Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="2" fill="#f4ead6">ABBAS HARDWARE</text>
+<rect x="84" y="350" width="160" height="6" rx="3" fill="#d8ad5b"/>
+<text x="84" y="415" font-family="Arial,sans-serif" font-size="34" fill="#d8ad5b" letter-spacing="5">VADAPALANI · CHENNAI</text>
+<text x="84" y="490" font-family="Arial,sans-serif" font-size="27" fill="#e7edf3">Quality products. Reliable service.</text>
+<text x="84" y="550" font-family="Arial,sans-serif" font-size="22" fill="#b9c5d1">Hardware · Tools · Electrical · Plumbing</text>
+<path d="M1000 110h110v410h-110z" fill="none" stroke="#d8ad5b" stroke-width="3" opacity=".65"/>
+<path d="M1025 140h60v350h-60z" fill="#d8ad5b" opacity=".12"/>
+</svg>

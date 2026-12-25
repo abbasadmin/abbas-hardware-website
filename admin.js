@@ -124,6 +124,7 @@ $("product-form").addEventListener("submit", async e => {
   name: $("name").value.trim(),
   brand: $("brand").value.trim(),
   category: $("category").value.trim(),
+  description: $("description").value.trim(),
   price: Number($("price").value),
   photo_url: photoUrl,
   stock_status: $("stock-status").value
@@ -183,6 +184,7 @@ async function loadProducts() {
    $("name").value = p.name;
    $("brand").value = p.brand || "";
    $("category").value = p.category || "";
+   $("description").value = p.description || "";
    $("price").value = p.price;
    $("photo").value = p.photo_url || "";
    $("stock-status").value = p.stock_status || "in_stock";

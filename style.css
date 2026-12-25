@@ -287,3 +287,6 @@ input::placeholder{color:#91a0ae}
 
 /* Keep FEVICOL brand name readable on the dark footer */
 .footer-brand.fevicol{color:#f0f2f4}
+
+/* Product descriptions */
+textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #405164;border-radius:7px;background:#222326;color:#f1f1ef;font:inherit;resize:vertical}.product-description{margin:14px 0}.product-description h3{font-size:15px;margin:0 0 5px}.product-description p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;line-height:1.6;color:inherit}

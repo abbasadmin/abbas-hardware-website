@@ -1,0 +1,35 @@
+
+/* Industrial storefront */
+:root{--industrial-orange:#ff8529;--industrial-light:#ffac59;--ah-paper:#111214;--ah-line:#36383b;--ah-muted:#b4b7bc}
+html,body{background:#111214;color:#f1f1ef}
+.top,footer{background:#0a0b0c;color:#c4c5c8}
+nav{background:#191a1d;border-color:#35373a}
+.brand{color:#f5f3ef}.brand b{background:#ff8529;color:#171719;border-color:#ffad68}
+.brand small,.muted{color:#b4b7bc}
+.navlinks a,nav>a:last-child{color:#e7e5e2}
+.navlinks a:hover{color:#ff9b43}
+.hero{background:radial-gradient(ellipse at 83% 45%,#50301c 0,transparent 43%),repeating-linear-gradient(135deg,#ffffff04 0 1px,transparent 1px 12px),linear-gradient(115deg,#101113,#242528);padding-right:max(5%,calc((100% - 1180px)/2));overflow:hidden}
+.hero:after{display:none}
+.hero .eyebrow,.view-product,.product-card strong,.contact h3,.contact a{color:#ff9b43}
+.hero h1,.section h2{color:#f6f4f0}
+.hero>p:not(.eyebrow){color:#d3d1cd}
+.hero .catalogue-cta,.cta{background:#ff8529;border-color:#ff8529;color:#171719}
+.hero .catalogue-cta:hover,.cta:hover{background:#ffac59;border-color:#ffac59}
+.product-card,.panel,.contact,.product-modal-box{background:#202124;border-color:#383a3e;color:#f1f1ef}
+.product-card img,.product-no-image,.modal-product-image{background:#292b2e}
+.product-card:hover,.product-card:focus-visible{border-color:#ff8529;box-shadow:0 14px 28px #0007}
+.catalogue-tools input,.catalogue-tools select,.brand-chip{background:#222326;border-color:#414348;color:#f1f1ef}
+.catalogue-tools input:focus,.catalogue-tools select:focus{border-color:#ff8529;box-shadow:0 0 0 3px #ff852933}
+.brand-chip:hover,.brand-chip:focus{background:#ff8529;color:#171719;border-color:#ff8529}
+.footer-brands{border-color:#36383b}
+.industrial-gears{position:absolute;right:7%;top:50%;width:clamp(210px,29vw,400px);aspect-ratio:1;transform:translateY(-50%);pointer-events:none;z-index:-1;filter:drop-shadow(0 14px 9px #0009)}
+.industrial-gears svg{width:100%;height:100%;overflow:visible}
+.gear-main,.gear-small{transform-box:fill-box;transform-origin:center}
+.gear-main{animation:industrial-spin 24s linear infinite}
+.gear-small{animation:industrial-reverse 16s linear infinite}
+@keyframes industrial-spin{to{transform:rotate(360deg)}}
+@keyframes industrial-reverse{to{transform:rotate(-360deg)}}
+@media(min-width:901px){.hero>p,.hero h1{max-width:55%}}
+@media(max-width:900px){.industrial-gears{right:-70px;opacity:.23;width:260px}}
+@media(max-width:700px){.industrial-gears{right:-95px;width:235px;opacity:.18}}
+@media(prefers-reduced-motion:reduce){.gear-main,.gear-small{animation:none!important}}

@@ -279,3 +279,7 @@ input::placeholder{color:#91a0ae}
   .product-modal-box{overscroll-behavior:contain}
   .contact a:focus-visible,.navlinks a:focus-visible,.brand-chip:focus-visible{outline:2px solid #d8ad5b;outline-offset:3px}
 }
+
+
+/* Keep DORMA brand name readable on the dark footer */
+.footer-brand.dorma{color:#f0f2f4;border-top-color:#d8ad5b}

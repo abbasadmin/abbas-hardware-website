@@ -54,7 +54,7 @@ else {
    const filtered=data.filter(p=>(!brand||String(p.brand||"").trim()===brand)&&(!category||(category==="none"?!String(p.category||"").trim():category==="c:"+String(p.category||"").trim()))&&(!term||[p.name,p.brand,p.category].some(v=>String(v||"").toLowerCase().includes(term))));
    page=Math.min(page,Math.max(1,Math.ceil(filtered.length/pageSize)));
    drawPager(filtered.length);
-   list.innerHTML=filtered.slice((page-1)*pageSize,page*pageSize).map(p=>{const i=data.indexOf(p);return `<article class="product product-card" tabindex="0" role="button" aria-label="View ${escapeHtml(p.name)}" data-product-index="${i}"><div class="product-image-frame">${p.photo_url?`<img src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`:'<div class="product-no-image">No image</div>'}</div>${stockBadge(p)}<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${renderPrice(p)}<span class="view-product">View details ↗</span></article>`}).join("")||'<p class="empty">No matching products found.</p>';
+   list.innerHTML=filtered.slice((page-1)*pageSize,page*pageSize).map(p=>{const i=data.indexOf(p);return `<a class="product product-card" href="/product/${encodeURIComponent(p.id)}" aria-label="View ${escapeHtml(p.name)}"><div class="product-image-frame">${p.photo_url?`<img src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`:'<div class="product-no-image">No image</div>'}</div>${stockBadge(p)}<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${renderPrice(p)}<span class="view-product">View details ↗</span></a>`}).join("")||'<p class="empty">No matching products found.</p>';
   };
   const resetPage=()=>{page=1;writePage("replace");renderProducts();};
   searchInput?.addEventListener("input",resetPage);
@@ -69,9 +69,6 @@ else {
    pdfButton.disabled=false;
    pdfButton.addEventListener("click",()=>downloadCataloguePdf(data,"Abbas-Hardware-Catalogue.pdf",pdfButton));
   }
-  const openProduct=p=>{location.href="product.html?id="+encodeURIComponent(p.id);};
-  list.addEventListener("click",e=>{const card=e.target.closest("[data-product-index]");if(card)openProduct(data[Number(card.dataset.productIndex)]);});
-  list.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-product-index]")){e.preventDefault();openProduct(data[Number(e.target.dataset.productIndex)]);}});
  });
 }
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}

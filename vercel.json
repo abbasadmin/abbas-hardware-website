@@ -1,0 +1,17 @@
+{
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "config.js"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/product/:id",
+      "destination": "/api/product?id=:id"
+    },
+    {
+      "source": "/product-sitemap.xml",
+      "destination": "/api/sitemap"
+    }
+  ]
+}

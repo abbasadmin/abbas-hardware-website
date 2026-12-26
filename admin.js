@@ -167,9 +167,12 @@ async function loadProducts() {
   return;
  }
 
+ const options=$("category-options");
+ options.replaceChildren(...[...new Set((data||[]).map(p=>String(p.category||"").trim()).filter(Boolean))].sort().map(c=>new Option(c,c)));
+ $("select-products").checked=false;
  $("admin-products").innerHTML = (data || []).map(p =>
   `<div class="adminrow">
-   <span><b>${esc(p.name)}</b> · ₹${Number(p.price).toLocaleString("en-IN")} ${Number(p.discount_percent)>0 ? `· ${Number(p.discount_percent)}% off` : ""} · ${p.stock_status === "out_of_stock" ? "Out of Stock" : "In Stock"}</span>
+   <span><input type="checkbox" class="select-product" value="${esc(p.id)}" aria-label="Select ${esc(p.name)}"> <b>${esc(p.name)}</b> · ${esc(p.category||"Uncategorized")} · ₹${Number(p.price).toLocaleString("en-IN")} ${Number(p.discount_percent)>0 ? `· ${Number(p.discount_percent)}% off` : ""} · ${p.stock_status === "out_of_stock" ? "Out of Stock" : "In Stock"}</span>
    <span>
     <button class="secondary" data-edit="${p.id}">Edit</button>
     <button class="danger" data-del="${p.id}">Delete</button>
@@ -261,3 +264,24 @@ async function loadProductInterest() {
  target.innerHTML = "<h3>Product summary (latest 100 events)</h3>" + summary +
   "<h3>Recent activity</h3>" + recent;
 }
+
+$("select-products").addEventListener("change",e=>{
+ document.querySelectorAll(".select-product").forEach(box=>box.checked=e.target.checked);
+});
+$("apply-category").addEventListener("click",async()=>{
+ const ids=[...document.querySelectorAll(".select-product:checked")].map(box=>box.value);
+ const category=$("bulk-category").value.trim(), message=$("category-message");
+ if(!ids.length||!category){message.textContent="Select products and enter a category first.";return;}
+ const button=$("apply-category");button.disabled=true;
+ try{
+  let updated=0;
+  for(let i=0;i<ids.length;i+=50){
+   const {error}=await db.from("products").update({category}).in("id",ids.slice(i,i+50));
+   if(error){message.textContent="Updated "+updated+" products. Remaining updates failed: "+error.message;await loadProducts();return;}
+   updated+=Math.min(50,ids.length-i);
+  }
+  message.textContent="Category updated for "+ids.length+" products.";
+  await loadProducts();
+ }catch(error){message.textContent="Could not update categories: "+error.message;}
+ finally{button.disabled=false;}
+});

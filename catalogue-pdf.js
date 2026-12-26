@@ -1,9 +1,23 @@
+let pdfLibraryPromise;
+function loadPdfLibrary() {
+  if (window.jspdf?.jsPDF) return Promise.resolve();
+  if (!pdfLibraryPromise) {
+    pdfLibraryPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/jspdf@3.0.3/dist/jspdf.umd.min.js";
+      script.onload = () => window.jspdf?.jsPDF ? resolve() : reject(new Error("PDF library unavailable."));
+      script.onerror = () => { script.remove(); reject(new Error("PDF library could not load. Please try again.")); };
+      document.head.appendChild(script);
+    }).catch(error => { pdfLibraryPromise = null; throw error; });
+  }
+  return pdfLibraryPromise;
+}
 // Create downloadable product sheets and the full catalogue in the browser.
 async function downloadCataloguePdf(products, filename, button) {
   const original = button?.textContent;
   if (button) { button.disabled = true; button.textContent = "Preparing PDF…"; }
   try {
-    if (!window.jspdf?.jsPDF) throw new Error("PDF library could not load. Please try again.");
+    await loadPdfLibrary();
     if (!products.length) throw new Error("No products available to download.");
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -89,10 +103,10 @@ async function downloadCataloguePdf(products, filename, button) {
   finally { if (button) { button.disabled = false; button.textContent = original; } }
 }
 
-async function fetchCatalogueProducts(db) {
+async function fetchCatalogueProducts(db, fields = "*") {
   const data = [];
   for (let start = 0; ; start += 500) {
-    const result = await db.from("products").select("*")
+    const result = await db.from("products").select(fields)
       .order("created_at", { ascending: false }).order("id", { ascending: false })
       .range(start, start + 499);
     if (result.error) return { data: null, error: result.error };

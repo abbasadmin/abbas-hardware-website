@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://abbas-hardware-website.vercel.app/sitemap.xml

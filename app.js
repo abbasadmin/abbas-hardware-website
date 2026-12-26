@@ -10,6 +10,10 @@ else {
   const searchInput=document.getElementById("product-search");
   const brandFilter=document.getElementById("brand-filter");
   const brandList=document.getElementById("brand-list");
+  const categoryFilter=document.getElementById("category-filter");
+  const categories=[...new Set(data.map(p=>String(p.category||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  categories.forEach(category=>categoryFilter.add(new Option(category,"c:"+category)));
+  if(data.some(p=>!String(p.category||"").trim()))categoryFilter.add(new Option("Uncategorized","none"));
   const brands=[...new Set(data.map(p=>(p.brand||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   brandFilter.innerHTML='<option value="">All brands</option>'+brands.map(b=>'<option value="'+escapeHtml(b)+'">'+escapeHtml(b)+'</option>').join("");
   brandList.innerHTML=brands.map(b=>'<button type="button" class="brand-chip" data-brand="'+escapeHtml(b)+'">'+escapeHtml(b)+'</button>').join("");
@@ -46,7 +50,8 @@ else {
   const renderProducts=()=>{
    const term=(searchInput?.value||"").trim().toLowerCase();
    const brand=brandFilter?.value||"";
-   const filtered=data.filter(p=>(!brand||(p.brand||"")===brand)&&(!term||[p.name,p.brand,p.category].some(v=>String(v||"").toLowerCase().includes(term))));
+   const category=categoryFilter?.value||"";
+   const filtered=data.filter(p=>(!brand||String(p.brand||"").trim()===brand)&&(!category||(category==="none"?!String(p.category||"").trim():category==="c:"+String(p.category||"").trim()))&&(!term||[p.name,p.brand,p.category].some(v=>String(v||"").toLowerCase().includes(term))));
    page=Math.min(page,Math.max(1,Math.ceil(filtered.length/pageSize)));
    drawPager(filtered.length);
    list.innerHTML=filtered.slice((page-1)*pageSize,page*pageSize).map(p=>{const i=data.indexOf(p);return `<article class="product product-card" tabindex="0" role="button" aria-label="View ${escapeHtml(p.name)}" data-product-index="${i}"><div class="product-image-frame">${p.photo_url?`<img src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`:'<div class="product-no-image">No image</div>'}</div>${stockBadge(p)}<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${renderPrice(p)}<span class="view-product">View details ↗</span></article>`}).join("")||'<p class="empty">No matching products found.</p>';
@@ -54,6 +59,7 @@ else {
   const resetPage=()=>{page=1;writePage("replace");renderProducts();};
   searchInput?.addEventListener("input",resetPage);
   brandFilter?.addEventListener("change",resetPage);
+  categoryFilter?.addEventListener("change",resetPage);
   brandList?.addEventListener("click",e=>{const b=e.target.closest("[data-brand]");if(b){brandFilter.value=b.dataset.brand;resetPage();}});
   [topPager,bottomPager].forEach(pager=>pager.addEventListener("click",e=>{const button=e.target.closest("[data-page]");if(!button||button.disabled)return;const next=Number(button.dataset.page);if(next===page)return;page=next;writePage("push");renderProducts();document.getElementById("products").scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}));
   window.addEventListener("popstate",()=>{page=readPage();renderProducts();});

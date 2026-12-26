@@ -4,7 +4,7 @@ const list = document.getElementById("product-list");
 if (!configured) { list.innerHTML = '<p class="empty">Product catalogue is being set up. Please contact Abbas Hardware for current prices.</p>'; }
 else {
  const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
- fetchCatalogueProducts(db).then(({data,error})=>{
+ fetchCatalogueProducts(db,"id,name,brand,category,price,discount_percent,photo_url,stock_status").then(({data,error})=>{
   if(error){list.textContent="Catalogue temporarily unavailable.";return;}
   if(!data || !data.length){list.innerHTML='<p class="empty">Products will be added soon.</p>';return;}
   const searchInput=document.getElementById("product-search");
@@ -54,7 +54,7 @@ else {
    const filtered=data.filter(p=>(!brand||String(p.brand||"").trim()===brand)&&(!category||(category==="none"?!String(p.category||"").trim():category==="c:"+String(p.category||"").trim()))&&(!term||[p.name,p.brand,p.category].some(v=>String(v||"").toLowerCase().includes(term))));
    page=Math.min(page,Math.max(1,Math.ceil(filtered.length/pageSize)));
    drawPager(filtered.length);
-   list.innerHTML=filtered.slice((page-1)*pageSize,page*pageSize).map(p=>{const i=data.indexOf(p);return `<a class="product product-card" href="/product/${encodeURIComponent(p.id)}" aria-label="View ${escapeHtml(p.name)}"><div class="product-image-frame">${p.photo_url?`<img src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`:'<div class="product-no-image">No image</div>'}</div>${stockBadge(p)}<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${renderPrice(p)}<span class="view-product">View details ↗</span></a>`}).join("")||'<p class="empty">No matching products found.</p>';
+   list.innerHTML=filtered.slice((page-1)*pageSize,page*pageSize).map(p=>{return `<a class="product product-card" href="/product/${encodeURIComponent(p.id)}" aria-label="View ${escapeHtml(p.name)}"><div class="product-image-frame">${p.photo_url?`<img src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async">`:'<div class="product-no-image">No image</div>'}</div>${stockBadge(p)}<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${renderPrice(p)}<span class="view-product">View details ↗</span></a>`}).join("")||'<p class="empty">No matching products found.</p>';
   };
   const resetPage=()=>{page=1;writePage("replace");renderProducts();};
   searchInput?.addEventListener("input",resetPage);
@@ -67,7 +67,17 @@ else {
   const pdfButton=document.getElementById("download-catalogue");
   if(pdfButton){
    pdfButton.disabled=false;
-   pdfButton.addEventListener("click",()=>downloadCataloguePdf(data,"Abbas-Hardware-Catalogue.pdf",pdfButton));
+   pdfButton.addEventListener("click",async()=>{
+    const label=pdfButton.textContent;
+    pdfButton.disabled=true;pdfButton.textContent="Loading catalogue…";
+    try{
+     const full=await fetchCatalogueProducts(db);
+     if(full.error||!full.data)throw new Error("Could not load catalogue.");
+     pdfButton.disabled=false;pdfButton.textContent=label;
+     await downloadCataloguePdf(full.data,"Abbas-Hardware-Catalogue.pdf",pdfButton);
+    }catch(error){alert(error.message||"Could not create PDF.");}
+    finally{pdfButton.disabled=false;pdfButton.textContent=label;}
+   });
   }
  });
 }

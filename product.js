@@ -7,11 +7,10 @@ async function loadProductPage() {
   if (!id) { detail.textContent = "Product not found."; return; }
   if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) { detail.textContent = "Catalogue unavailable."; return; }
   const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
-  const { data, error } = await fetchCatalogueProducts(db);
-  if (error || !data) { detail.textContent = "Catalogue temporarily unavailable."; return; }
-  const index = data.findIndex(p => String(p.id) === id);
-  if (index < 0) { detail.textContent = "Product not found."; return; }
-  const p = data[index], esc = escapeProductText;
+  const { data: p, error } = await db.from("products").select("*").eq("id", id).maybeSingle();
+  if (error) { if (!detail.querySelector("h1")) detail.textContent = "Catalogue temporarily unavailable."; return; }
+  if (!p) { detail.textContent = "Product not found."; return; }
+  const esc = escapeProductText;
   document.title = p.name + " | Abbas Hardware";
   const price = Number(p.price), discount = Number(p.discount_percent);
   const money = n => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -20,7 +19,7 @@ async function loadProductPage() {
     : '<strong>' + money(price) + '</strong>';
   const message = "Hi Abbas Hardware, I am interested in " + p.name + ". Please share the price and availability.";
   detail.innerHTML = '<div class="product-detail-grid"><div class="product-image-frame detail-image-frame">' +
-    (p.photo_url ? '<img src="' + esc(p.photo_url) + '" alt="' + esc(p.name) + '">' : '<div class="product-no-image">No image</div>') +
+    (p.photo_url ? '<img decoding="async" fetchpriority="high" src="' + esc(p.photo_url) + '" alt="' + esc(p.name) + '">' : '<div class="product-no-image">No image</div>') +
     '</div><div class="product-detail-copy"><p class="eyebrow">' + esc([p.brand,p.category].filter(Boolean).join(" · ")) +
     '</p><h1>' + esc(p.name) + '</h1><span class="stock-badge ' + (p.stock_status === "out_of_stock" ? "out-of-stock" : "in-stock") +
     '">' + (p.stock_status === "out_of_stock" ? "Out of Stock" : "In Stock") + '</span><div class="detail-price">' + priceHtml +
@@ -31,7 +30,14 @@ async function loadProductPage() {
   const log = event_type => db.from("product_clicks").insert({ product_id:p.id, product_name:p.name, event_type }).then(({error}) => { if(error) console.warn(error.message); });
   log("product_view");
   document.getElementById("detail-whatsapp").addEventListener("click", () => log("whatsapp_enquiry"));
-  const link = (i, label) => i >= 0 && i < data.length ? '<a class="cta" href="/product/' + encodeURIComponent(data[i].id) + '">' + label + '</a>' : '';
-  navigation.innerHTML = link(index-1, "← Previous product") + link(index+1, "Next product →");
+  loadNavigation(db).catch(() => {});
 }
-loadProductPage().catch(() => { detail.textContent = "Catalogue temporarily unavailable."; });
+async function loadNavigation(db) {
+  const [previous, next] = await Promise.all([
+    db.from("products").select("id").lt("id", id).order("id", { ascending: false }).limit(1),
+    db.from("products").select("id").gt("id", id).order("id", { ascending: true }).limit(1)
+  ]);
+  const link = (row, label) => row ? '<a class="cta" href="/product/' + encodeURIComponent(row.id) + '">' + label + '</a>' : '';
+  navigation.innerHTML = link(previous.data?.[0], "← Previous product") + link(next.data?.[0], "Next product →");
+}
+loadProductPage().catch(() => { if (!detail.querySelector("h1")) detail.textContent = "Catalogue temporarily unavailable."; });

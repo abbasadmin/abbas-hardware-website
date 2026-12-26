@@ -25,12 +25,12 @@ function page(p) {
     '<script type="application/ld+json">' + json + '</script><link rel="icon" href="/abbas-hardware-icon.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/industrial-theme.css"></head><body>' +
     '<header><div class="top">Vadapalani, Chennai · Abbas Hardware</div><nav><a class="brand" href="/"><b>AH</b><span>ABBAS HARDWARE<small>PRODUCT CATALOGUE</small></span></a><div class="navlinks"><a href="/#products">All products</a><a href="/#contact">Contact</a></div></nav></header>' +
     '<main class="section product-page"><a class="view-product" href="/#products">← Back to catalogue</a><div id="product-detail" aria-live="polite">' +
-    '<div class="product-detail-grid"><div class="product-image-frame detail-image-frame">' + (image ? '<img src="' + esc(image) + '" alt="' + esc(p.name) + '">' : 'No image') +
+    '<div class="product-detail-grid"><div class="product-image-frame detail-image-frame">' + (image ? '<img decoding="async" fetchpriority="high" src="' + esc(image) + '" alt="' + esc(p.name) + '">' : 'No image') +
     '</div><div class="product-detail-copy"><p class="eyebrow">' + esc([p.brand,p.category].filter(Boolean).join(" · ")) + '</p><h1>' + esc(p.name) + '</h1>' +
     (hasPrice ? '<p class="detail-price">₹' + esc(finalPrice.toLocaleString("en-IN")) + '</p>' : '') +
     '<h2>Product description</h2><p>' + esc(p.description || "Contact us for product details.") + '</p><a class="cta" href="' + esc(whatsapp) + '">Enquire on WhatsApp</a></div></div></div>' +
     '<div id="product-navigation" class="product-navigation"></div></main><footer>© Abbas Hardware, Vadapalani</footer>' +
-    '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/config.js"></script><script src="https://cdn.jsdelivr.net/npm/jspdf@3.0.3/dist/jspdf.umd.min.js"></script><script src="/catalogue-pdf.js"></script><script src="/product.js"></script></body></html>';
+    '<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="/config.js"></script><script defer src="/catalogue-pdf.js"></script><script defer src="/product.js"></script></body></html>';
 }
 module.exports = async (req, res) => {
   const id = String(req.query.id || "");

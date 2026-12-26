@@ -4,7 +4,7 @@ const list = document.getElementById("product-list");
 if (!configured) { list.innerHTML = '<p class="empty">Product catalogue is being set up. Please contact Abbas Hardware for current prices.</p>'; }
 else {
  const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
- db.from("products").select("*").order("created_at",{ascending:false}).then(({data,error})=>{
+ fetchCatalogueProducts(db).then(({data,error})=>{
   if(error){list.textContent="Catalogue temporarily unavailable.";return;}
   if(!data || !data.length){list.innerHTML='<p class="empty">Products will be added soon.</p>';return;}
   const searchInput=document.getElementById("product-search");
@@ -31,32 +31,14 @@ else {
   brandFilter?.addEventListener("change",renderProducts);
   brandList?.addEventListener("click",e=>{const b=e.target.closest("[data-brand]");if(b){brandFilter.value=b.dataset.brand;renderProducts();}});
   renderProducts();
-  const modal = document.createElement("div");
-  modal.className = "product-modal";
-  modal.id = "product-modal";
-  modal.setAttribute("aria-hidden","true");
-  modal.innerHTML = '<div class="product-modal-backdrop" data-close-modal></div><div class="product-modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-product-name"><button class="modal-close" type="button" aria-label="Close">×</button><div id="modal-product-content"></div></div>';
-  document.body.appendChild(modal);
-  const closeModal=()=>{modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");};
-  const logProductEvent=(p,eventType)=>{
-   db.from("product_clicks").insert({product_id:p.id,product_name:p.name,event_type:eventType}).then(({error})=>{
-    if(error) console.warn("Product event could not be recorded:",error.message);
-   });
-  };
-  const openProduct=(p)=>{
-   logProductEvent(p,"product_view");
-   const details=[p.brand,p.category].filter(Boolean).join(" · ");
-   const message="Hi Abbas Hardware, I am interested in this product.\\nProduct: "+p.name+(details?"\\nBrand/Category: "+details:"")+"\\nPlease share the price and availability.";
-   const stockText=p.stock_status==="out_of_stock"?"Out of Stock":"In Stock";
-   const stockClass=p.stock_status==="out_of_stock"?"out-of-stock":"in-stock";
-   document.getElementById("modal-product-content").innerHTML=`${p.photo_url?`<div class="product-image-frame modal-image-frame"><img class="modal-product-image" src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}"></div>`:''}<h2 id="modal-product-name">${escapeHtml(p.name)}</h2><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${stockBadge(p)}${p.description ? `<div class="product-description"><h3>Product description</h3><p>${escapeHtml(p.description)}</p></div>` : ""}${renderPrice(p,true)}<p class="modal-note">Stock status: <span class="stock-badge ${stockClass}">${stockText}</span>. For latest availability and price, contact Abbas Hardware.</p><a class="cta" id="product-whatsapp-enquiry" href="https://wa.me/918072139638?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">Enquire on WhatsApp</a>`;
-   document.getElementById("product-whatsapp-enquiry").addEventListener("click",()=>logProductEvent(p,"whatsapp_enquiry"));
-   modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");
-  };
+  const pdfButton=document.getElementById("download-catalogue");
+  if(pdfButton){
+   pdfButton.disabled=false;
+   pdfButton.addEventListener("click",()=>downloadCataloguePdf(data,"Abbas-Hardware-Catalogue.pdf",pdfButton));
+  }
+  const openProduct=p=>{location.href="product.html?id="+encodeURIComponent(p.id);};
   list.addEventListener("click",e=>{const card=e.target.closest("[data-product-index]");if(card)openProduct(data[Number(card.dataset.productIndex)]);});
   list.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-product-index]")){e.preventDefault();openProduct(data[Number(e.target.dataset.productIndex)]);}});
-  modal.addEventListener("click",e=>{if(e.target.matches("[data-close-modal],.modal-close"))closeModal();});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
  });
 }
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}

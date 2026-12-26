@@ -72,3 +72,16 @@ nav{background:#191a1d;border-color:#35373a}
 }
 .modal-image-frame{aspect-ratio:16/10;max-height:380px;margin-bottom:18px}
 @media(max-width:700px){.modal-image-frame{max-height:34dvh}}
+
+.catalogue-pdf{margin:0 0 18px}
+.catalogue-pdf:disabled{opacity:.55;cursor:wait}
+.product-page{max-width:1200px;margin:auto;min-height:65vh}
+.product-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start;margin:26px 0}
+.detail-image-frame{aspect-ratio:4/3}
+.detail-image-frame img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;padding:clamp(12px,4%,28px);box-sizing:border-box}
+.detail-image-frame .product-no-image{width:100%;height:100%;background:transparent}
+.product-detail-copy h1{font-size:clamp(26px,4vw,46px);line-height:1.15;margin:8px 0 14px;overflow-wrap:anywhere}
+.detail-price{font-size:24px;margin:18px 0}
+.detail-actions,.product-navigation{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
+.product-navigation{justify-content:space-between}
+@media(max-width:700px){.product-detail-grid{grid-template-columns:1fr;gap:18px}.detail-actions .cta{width:100%;text-align:center}}

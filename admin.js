@@ -150,6 +150,7 @@ $("cancel-edit").onclick = clearForm;
 function clearForm() {
  $("product-form").reset();
  $("product-id").value = "";
+ clearDescriptionHelper();
  selectedImage = null;
  preview.style.display = "none";
  preview.removeAttribute("src");
@@ -184,6 +185,7 @@ async function loadProducts() {
   .forEach(b => b.onclick = () => {
    const p = data.find(x => String(x.id) === b.dataset.edit);
 
+   clearDescriptionHelper();
    $("product-id").value = p.id;
    $("name").value = p.name;
    $("brand").value = p.brand || "";
@@ -284,4 +286,20 @@ $("apply-category").addEventListener("click",async()=>{
   await loadProducts();
  }catch(error){message.textContent="Could not update categories: "+error.message;}
  finally{button.disabled=false;}
+});
+
+function clearDescriptionHelper() {
+ ["desc-size","desc-material","desc-usage"].forEach(id=>$(id).value="");
+ $("draft-message").textContent="";
+}
+$("draft-description").addEventListener("click",()=>{
+ const name=$("name").value.trim(), brand=$("brand").value.trim(), category=$("category").value.trim();
+ const message=$("draft-message"), description=$("description");
+ if(!name){message.textContent="Enter a product name first.";return;}
+ if(description.value.trim()&&!confirm("Replace the current description with a new draft?"))return;
+ const size=$("desc-size").value.trim(), material=$("desc-material").value.trim(), usage=$("desc-usage").value.trim();
+ const intro=name+(brand?" by "+brand:"")+(category?" is part of our "+category+" range.":" is listed in our Abbas Hardware catalogue.");
+ const specs=[size?"Size: "+size+".":"",material?"Material: "+material+".":"",usage?"Suitable for: "+usage+".":""].filter(Boolean);
+ description.value=[intro,...specs].join(" ").slice(0,3000);
+ message.textContent="Draft ready. Review and edit it before saving the product.";
 });

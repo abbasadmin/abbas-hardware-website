@@ -127,3 +127,20 @@ header .top{position:relative;min-height:64px;box-sizing:border-box;padding-righ
 .contact .directions-link{display:inline-flex;align-items:center;gap:8px;background:#ff9b43;border:1px solid #ff9b43;color:#171719;font-weight:700;text-decoration:none}
 .contact .directions-link:hover,.contact .directions-link:focus-visible{background:#ffc184;border-color:#ffc184;color:#171719}
 .contact .directions-link:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+
+/* Mobile: keep the complete decorative 3D gear visible instead of cropping it */
+@media(max-width:700px){
+  .hero{position:relative;isolation:isolate;overflow:hidden}
+  .industrial-gears{
+    right:10px;
+    top:50%;
+    width:clamp(128px,38vw,190px);
+    opacity:.18;
+    z-index:0;
+  }
+  .hero>*:not(.industrial-gears){
+    position:relative;
+    z-index:1;
+  }
+}

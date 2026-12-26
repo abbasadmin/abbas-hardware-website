@@ -14,11 +14,18 @@ else {
   brandFilter.innerHTML='<option value="">All brands</option>'+brands.map(b=>'<option value="'+escapeHtml(b)+'">'+escapeHtml(b)+'</option>').join("");
   brandList.innerHTML=brands.map(b=>'<button type="button" class="brand-chip" data-brand="'+escapeHtml(b)+'">'+escapeHtml(b)+'</button>').join("");
   const stockBadge=(p)=>p.stock_status==="out_of_stock"?'<span class="stock-badge out-of-stock">Out of Stock</span>':'<span class="stock-badge in-stock">In Stock</span>';
+  const renderPrice=(p,modal=false)=>{
+   const price=Number(p.price), percent=Number(p.discount_percent);
+   const valid=Number.isFinite(price)&&price>=0&&Number.isFinite(percent)&&percent>0&&percent<=100;
+   const format=n=>"₹"+n.toLocaleString("en-IN",{maximumFractionDigits:2});
+   const cls=modal?"modal-product-price":"";
+   return valid?`<span class="offer-price"><span class="discount-badge">${percent}% off</span><del>${format(price)}</del><strong class="${cls}">${format(Math.round(price*(100-percent))/100)}</strong></span>`:`<strong class="${cls}">${format(price)}</strong>`;
+  };
   const renderProducts=()=>{
    const term=(searchInput?.value||"").trim().toLowerCase();
    const brand=brandFilter?.value||"";
    const filtered=data.filter(p=>(!brand||(p.brand||"")===brand)&&(!term||[p.name,p.brand,p.category].some(v=>String(v||"").toLowerCase().includes(term))));
-   list.innerHTML=filtered.map(p=>{const i=data.indexOf(p);return `<article class="product product-card" tabindex="0" role="button" aria-label="View ${escapeHtml(p.name)}" data-product-index="${i}">${p.photo_url?`<img src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`:'<div class="product-no-image">No image</div>'}${stockBadge(p)}<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p><strong>₹${Number(p.price).toLocaleString("en-IN")}</strong><span class="view-product">View details ↗</span></article>`}).join("")||'<p class="empty">No matching products found.</p>';
+   list.innerHTML=filtered.map(p=>{const i=data.indexOf(p);return `<article class="product product-card" tabindex="0" role="button" aria-label="View ${escapeHtml(p.name)}" data-product-index="${i}">${p.photo_url?`<img src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`:'<div class="product-no-image">No image</div>'}${stockBadge(p)}<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${renderPrice(p)}<span class="view-product">View details ↗</span></article>`}).join("")||'<p class="empty">No matching products found.</p>';
   };
   searchInput?.addEventListener("input",renderProducts);
   brandFilter?.addEventListener("change",renderProducts);
@@ -42,7 +49,7 @@ else {
    const message="Hi Abbas Hardware, I am interested in this product.\\nProduct: "+p.name+(details?"\\nBrand/Category: "+details:"")+"\\nPlease share the price and availability.";
    const stockText=p.stock_status==="out_of_stock"?"Out of Stock":"In Stock";
    const stockClass=p.stock_status==="out_of_stock"?"out-of-stock":"in-stock";
-   document.getElementById("modal-product-content").innerHTML=`${p.photo_url?`<img class="modal-product-image" src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}">`:''}<h2 id="modal-product-name">${escapeHtml(p.name)}</h2><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${stockBadge(p)}${p.description ? `<div class="product-description"><h3>Product description</h3><p>${escapeHtml(p.description)}</p></div>` : ""}<strong class="modal-product-price">₹${Number(p.price).toLocaleString("en-IN")}</strong><p class="modal-note">Stock status: <span class="stock-badge ${stockClass}">${stockText}</span>. For latest availability and price, contact Abbas Hardware.</p><a class="cta" id="product-whatsapp-enquiry" href="https://wa.me/918072139638?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">Enquire on WhatsApp</a>`;
+   document.getElementById("modal-product-content").innerHTML=`${p.photo_url?`<img class="modal-product-image" src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}">`:''}<h2 id="modal-product-name">${escapeHtml(p.name)}</h2><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${stockBadge(p)}${p.description ? `<div class="product-description"><h3>Product description</h3><p>${escapeHtml(p.description)}</p></div>` : ""}${renderPrice(p,true)}<p class="modal-note">Stock status: <span class="stock-badge ${stockClass}">${stockText}</span>. For latest availability and price, contact Abbas Hardware.</p><a class="cta" id="product-whatsapp-enquiry" href="https://wa.me/918072139638?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">Enquire on WhatsApp</a>`;
    document.getElementById("product-whatsapp-enquiry").addEventListener("click",()=>logProductEvent(p,"whatsapp_enquiry"));
    modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");
   };

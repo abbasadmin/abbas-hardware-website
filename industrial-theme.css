@@ -85,3 +85,15 @@ nav{background:#191a1d;border-color:#35373a}
 .detail-actions,.product-navigation{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
 .product-navigation{justify-content:space-between}
 @media(max-width:700px){.product-detail-grid{grid-template-columns:1fr;gap:18px}.detail-actions .cta{width:100%;text-align:center}}
+
+/* Christmas decorations */
+header .top{position:relative;min-height:64px;box-sizing:border-box;padding-right:clamp(155px,18vw,240px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.christmas-corner{position:absolute;right:clamp(4px,2vw,28px);top:0;width:145px;height:64px;pointer-events:none;z-index:1}
+.christmas-corner svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 3px #0006)}
+.xmas-bauble{transform-box:fill-box;transform-origin:50% 0%;animation:xmas-sway 4s ease-in-out infinite alternate}
+.xmas-second{animation-delay:-2s}
+.xmas-sparkles{animation:xmas-glow 2.8s ease-in-out infinite alternate}
+@keyframes xmas-sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes xmas-glow{from{opacity:.45}to{opacity:1}}
+@media(max-width:700px){header .top{min-height:44px;padding-right:96px;font-size:11px}.christmas-corner{width:92px;height:44px;right:3px}.christmas-corner svg{filter:drop-shadow(0 2px 2px #0005)}}
+@media(prefers-reduced-motion:reduce){.xmas-bauble,.xmas-sparkles{animation:none}}

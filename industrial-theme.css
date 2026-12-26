@@ -97,3 +97,26 @@ header .top{position:relative;min-height:64px;box-sizing:border-box;padding-righ
 @keyframes xmas-glow{from{opacity:.45}to{opacity:1}}
 @media(max-width:700px){header .top{min-height:44px;padding-right:96px;font-size:11px}.christmas-corner{width:92px;height:44px;right:3px}.christmas-corner svg{filter:drop-shadow(0 2px 2px #0005)}}
 @media(prefers-reduced-motion:reduce){.xmas-bauble,.xmas-sparkles{animation:none}}
+
+/* Catalogue pagination */
+.catalogue-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0}
+.page-count{margin:0;color:#c6c8cc;font-size:14px}
+.page-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.page-buttons button{border:1px solid #55585e;border-radius:8px;padding:9px 13px;background:#25272b;color:#fff;cursor:pointer;font:inherit}
+.page-buttons button[aria-current="page"]{background:#ff9b43;color:#171717;border-color:#ff9b43;font-weight:700}
+.page-buttons button:disabled{opacity:.4;cursor:default}
+.page-buttons button:focus-visible{outline:2px solid #ffb778;outline-offset:2px}
+.page-gap{padding:0 3px}
+@media(max-width:600px){.catalogue-pagination{justify-content:center}.page-buttons{justify-content:center}.page-buttons button{padding:8px 10px;font-size:14px}}
+
+/* Compact catalogue cards */
+#product-list.products{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+#product-list .product-card{padding:9px;min-width:0;border-radius:10px}
+#product-list .product-image-frame{aspect-ratio:16/10;max-height:94px;border-radius:7px}
+#product-list .product-image-frame img{padding:5px}
+#product-list .product-card h3{font-size:14px;line-height:1.25;margin:6px 0 3px;overflow-wrap:anywhere}
+#product-list .product-card p{font-size:12px;line-height:1.25;min-height:0;margin:3px 0 5px}
+#product-list .stock-badge{font-size:10px;padding:2px 6px;margin:5px 0 0}
+#product-list .view-product{font-size:11px;margin-top:5px}
+#product-list .offer-price{gap:4px;flex-wrap:wrap}
+@media(max-width:600px){#product-list.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#product-list .product-card{padding:7px}#product-list .product-image-frame{max-height:82px}}

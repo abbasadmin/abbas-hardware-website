@@ -21,15 +21,42 @@ else {
    const cls=modal?"modal-product-price":"";
    return valid?`<span class="offer-price"><span class="discount-badge">${percent}% off</span><del>${format(price)}</del><strong class="${cls}">${format(Math.round(price*(100-percent))/100)}</strong></span>`:`<strong class="${cls}">${format(price)}</strong>`;
   };
+  const pageSize=40;
+  const readPage=()=>Math.max(1,Math.floor(Number(new URL(location.href).searchParams.get("cataloguePage"))||1));
+  let page=readPage();
+  const topPager=document.createElement("div"),bottomPager=document.createElement("div");
+  topPager.className=bottomPager.className="catalogue-pagination";
+  list.before(topPager); list.after(bottomPager);
+  const writePage=(mode)=>{
+   const url=new URL(location.href);
+   if(page===1)url.searchParams.delete("cataloguePage");else url.searchParams.set("cataloguePage",String(page));
+   history[mode+"State"]({cataloguePage:page},"",url);
+  };
+  const drawPager=(total)=>{
+   const pages=Math.max(1,Math.ceil(total/pageSize));
+   const first=total?(page-1)*pageSize+1:0,last=Math.min(page*pageSize,total);
+   const numbers=[...new Set([1,page-1,page,page+1,pages].filter(n=>n>=1&&n<=pages))].sort((a,b)=>a-b);
+   let buttons='<button type="button" data-page="'+(page-1)+'" '+(page===1?'disabled':'')+'>← Previous</button>';
+   numbers.forEach((n,i)=>{if(i&&n>numbers[i-1]+1)buttons+='<span class="page-gap">…</span>';
+    buttons+='<button type="button" data-page="'+n+'" '+(n===page?'aria-current="page"':'')+'>'+n+'</button>';});
+   buttons+='<button type="button" data-page="'+(page+1)+'" '+(page===pages?'disabled':'')+'>Next →</button>';
+   const html='<p class="page-count" aria-live="polite">Showing '+first+'–'+last+' of '+total+' products</p>'+(pages>1?'<nav class="page-buttons" aria-label="Catalogue pages">'+buttons+'</nav>':'');
+   topPager.innerHTML=bottomPager.innerHTML=html;
+  };
   const renderProducts=()=>{
    const term=(searchInput?.value||"").trim().toLowerCase();
    const brand=brandFilter?.value||"";
    const filtered=data.filter(p=>(!brand||(p.brand||"")===brand)&&(!term||[p.name,p.brand,p.category].some(v=>String(v||"").toLowerCase().includes(term))));
-   list.innerHTML=filtered.map(p=>{const i=data.indexOf(p);return `<article class="product product-card" tabindex="0" role="button" aria-label="View ${escapeHtml(p.name)}" data-product-index="${i}"><div class="product-image-frame">${p.photo_url?`<img src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`:'<div class="product-no-image">No image</div>'}</div>${stockBadge(p)}<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${renderPrice(p)}<span class="view-product">View details ↗</span></article>`}).join("")||'<p class="empty">No matching products found.</p>';
+   page=Math.min(page,Math.max(1,Math.ceil(filtered.length/pageSize)));
+   drawPager(filtered.length);
+   list.innerHTML=filtered.slice((page-1)*pageSize,page*pageSize).map(p=>{const i=data.indexOf(p);return `<article class="product product-card" tabindex="0" role="button" aria-label="View ${escapeHtml(p.name)}" data-product-index="${i}"><div class="product-image-frame">${p.photo_url?`<img src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`:'<div class="product-no-image">No image</div>'}</div>${stockBadge(p)}<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${renderPrice(p)}<span class="view-product">View details ↗</span></article>`}).join("")||'<p class="empty">No matching products found.</p>';
   };
-  searchInput?.addEventListener("input",renderProducts);
-  brandFilter?.addEventListener("change",renderProducts);
-  brandList?.addEventListener("click",e=>{const b=e.target.closest("[data-brand]");if(b){brandFilter.value=b.dataset.brand;renderProducts();}});
+  const resetPage=()=>{page=1;writePage("replace");renderProducts();};
+  searchInput?.addEventListener("input",resetPage);
+  brandFilter?.addEventListener("change",resetPage);
+  brandList?.addEventListener("click",e=>{const b=e.target.closest("[data-brand]");if(b){brandFilter.value=b.dataset.brand;resetPage();}});
+  [topPager,bottomPager].forEach(pager=>pager.addEventListener("click",e=>{const button=e.target.closest("[data-page]");if(!button||button.disabled)return;const next=Number(button.dataset.page);if(next===page)return;page=next;writePage("push");renderProducts();document.getElementById("products").scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}));
+  window.addEventListener("popstate",()=>{page=readPage();renderProducts();});
   renderProducts();
   const pdfButton=document.getElementById("download-catalogue");
   if(pdfButton){

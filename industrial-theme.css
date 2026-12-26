@@ -144,3 +144,15 @@ header .top{position:relative;min-height:64px;box-sizing:border-box;padding-righ
     z-index:1;
   }
 }
+
+
+/* 3D Santa Claus festive corner */
+.christmas-corner{width:205px;height:72px;right:clamp(4px,2vw,28px)}
+.christmas-corner svg{overflow:visible}
+.santa-3d{transform-box:fill-box;transform-origin:50% 100%;animation:santa-bob 3.2s ease-in-out infinite}
+@keyframes santa-bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-3px) rotate(1deg)}}
+@media(max-width:700px){
+  .christmas-corner{width:118px;height:48px;right:3px}
+  .santa-3d{animation-duration:3.8s}
+}
+@media(prefers-reduced-motion:reduce){.santa-3d{animation:none!important}}

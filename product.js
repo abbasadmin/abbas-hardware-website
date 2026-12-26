@@ -1,7 +1,7 @@
 document.getElementById("year").textContent = new Date().getFullYear();
 const detail = document.getElementById("product-detail");
 const navigation = document.getElementById("product-navigation");
-const id = new URLSearchParams(location.search).get("id");
+const id = new URLSearchParams(location.search).get("id") || (location.pathname.startsWith("/product/") ? decodeURIComponent(location.pathname.split("/").pop()) : null);
 const escapeProductText = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function loadProductPage() {
   if (!id) { detail.textContent = "Product not found."; return; }
@@ -31,7 +31,7 @@ async function loadProductPage() {
   const log = event_type => db.from("product_clicks").insert({ product_id:p.id, product_name:p.name, event_type }).then(({error}) => { if(error) console.warn(error.message); });
   log("product_view");
   document.getElementById("detail-whatsapp").addEventListener("click", () => log("whatsapp_enquiry"));
-  const link = (i, label) => i >= 0 && i < data.length ? '<a class="cta" href="product.html?id=' + encodeURIComponent(data[i].id) + '">' + label + '</a>' : '';
+  const link = (i, label) => i >= 0 && i < data.length ? '<a class="cta" href="/product/' + encodeURIComponent(data[i].id) + '">' + label + '</a>' : '';
   navigation.innerHTML = link(index-1, "← Previous product") + link(index+1, "Next product →");
 }
 loadProductPage().catch(() => { detail.textContent = "Catalogue temporarily unavailable."; });

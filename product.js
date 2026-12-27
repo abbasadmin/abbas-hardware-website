@@ -14,7 +14,8 @@ async function loadProductPage() {
   document.title = p.name + " | Abbas Hardware";
   const price = Number(p.price), discount = Number(p.discount_percent);
   const money = n => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
-  const priceHtml = discount > 0 && discount <= 100
+  const showPrice = String(p.brand||"").trim().toLowerCase() !== "hablo";
+  const priceHtml = !showPrice ? "" : discount > 0 && discount <= 100
     ? '<span class="offer-price"><span class="discount-badge">' + discount + '% off</span><del>' + money(price) + '</del><strong>' + money(Math.round(price*(100-discount))/100) + '</strong></span>'
     : '<strong>' + money(price) + '</strong>';
   const message = "Hi Abbas Hardware, I am interested in " + p.name + ". Please share the price and availability.";
@@ -22,7 +23,7 @@ async function loadProductPage() {
     (p.photo_url ? '<img decoding="async" fetchpriority="high" src="' + esc(p.photo_url) + '" alt="' + esc(p.name) + '">' : '<div class="product-no-image">No image</div>') +
     '</div><div class="product-detail-copy"><p class="eyebrow">' + esc([p.brand,p.category].filter(Boolean).join(" · ")) +
     '</p><h1>' + esc(p.name) + '</h1><span class="stock-badge ' + (p.stock_status === "out_of_stock" ? "out-of-stock" : "in-stock") +
-    '">' + (p.stock_status === "out_of_stock" ? "Out of Stock" : "In Stock") + '</span><div class="detail-price">' + priceHtml +
+    '">' + (p.stock_status === "out_of_stock" ? "Out of Stock" : "In Stock") + '</span>' + (showPrice ? '<div class="detail-price">' + priceHtml + '</div>' : '') +
     '</div><div class="product-description"><h2>Product description</h2><p>' + esc(p.description || "Contact us for product details.") +
     '</p></div><div class="detail-actions"><button type="button" class="cta" id="download-product">Download product PDF</button>' +
     '<a class="cta" id="detail-whatsapp" target="_blank" rel="noopener" href="https://wa.me/918072139638?text=' + encodeURIComponent(message) + '">Enquire on WhatsApp</a></div></div></div>';

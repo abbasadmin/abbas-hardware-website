@@ -2,6 +2,35 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Request a Quotation | Abbas Hardware</title><link rel="icon" href="/abbas-hardware-icon.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/industrial-theme.css">
 <style>
 .quote-wrap{max-width:1180px;margin:auto;padding:42px 20px 70px}.quote-head{margin-bottom:24px}.quote-head h1{margin:0;color:#f5f3ef;font-size:clamp(28px,4vw,42px)}.quote-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:22px;align-items:start}.quote-panel{background:#202124;border:1px solid #383a3e;border-radius:10px;padding:20px;color:#f1f1ef}.quote-panel h2{font-size:20px;margin:0 0 14px;color:#ffac59}.quote-search{width:100%;padding:12px;border:1px solid #555;background:#17191c;color:#fff;border-radius:6px;font:inherit;margin:0 0 14px}.quote-products{display:grid;gap:9px;max-height:620px;overflow:auto}.quote-product{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #414348;border-radius:7px}.quote-product img{width:58px;height:58px;object-fit:contain;background:#fff;border-radius:5px}.quote-product-info{min-width:0;flex:1}.quote-product-info strong{display:block}.quote-product-info small{color:#b4b7bc}.quote-product button,.quote-actions button{background:#ff9b43;color:#171719;border:0;border-radius:5px;padding:9px 12px;font-weight:700;cursor:pointer}.quote-product button:disabled{opacity:.4;cursor:not-allowed}.quote-line{display:grid;grid-template-columns:1fr 72px auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #414348}.quote-line input{width:72px;padding:7px;background:#17191c;color:#fff;border:1px solid #555;border-radius:5px}.quote-line button{background:transparent;color:#ffac59;border:0;cursor:pointer}.quote-field{margin:12px 0}.quote-field label{display:block;font-size:12px;color:#c8cbd0;margin-bottom:5px}.quote-field input{width:100%;padding:11px;background:#17191c;border:1px solid #555;color:#fff;border-radius:5px;font:inherit}.quote-total{display:flex;justify-content:space-between;border-top:1px solid #666;margin-top:15px;padding-top:14px;font-size:19px;font-weight:700}.quote-note{font-size:12px;color:#b4b7bc}.quote-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.quote-actions button:disabled{opacity:.4}.quote-empty{color:#b4b7bc}.quote-product .quote-stock{font-size:11px;color:#7ed69a}.quote-product .quote-stock.out{color:#ff8d8d}
+
+#quotation-print.pdf-export{display:block!important;position:fixed;left:-10000px;top:0;width:190mm;background:#fff;color:#18264a;font-family:Arial,sans-serif}
+#quotation-print.pdf-export .paper{box-sizing:border-box;border:1.5px solid #26385f;padding:5mm 3.5mm 3mm;min-height:282mm;display:flex;flex-direction:column;background:#fff}
+#quotation-print.pdf-export .paper-head{position:relative;text-align:center;min-height:31mm}
+#quotation-print.pdf-export .paper-logo{position:absolute;left:3mm;top:1mm;width:24mm;height:24mm;border:2px solid #26385f;border-right-color:transparent;border-radius:50%;display:flex;align-items:center;justify-content:center;font:italic bold 19pt Georgia}
+#quotation-print.pdf-export .paper-mobile{position:absolute;right:4mm;top:0;font-size:10pt;font-weight:bold}
+#quotation-print.pdf-export .paper-head h1{font:700 23pt Georgia;margin:3mm 0 1mm}
+#quotation-print.pdf-export .paper-head .sub{font-size:9pt;line-height:1.35;font-weight:600}
+#quotation-print.pdf-export .paper-meta{display:grid;grid-template-columns:1fr 1fr;gap:2mm 5mm;font-size:10pt;font-weight:bold;margin:0 1mm 2mm}
+#quotation-print.pdf-export .paper-meta .date{text-align:right}
+#quotation-print.pdf-export .paper-customer{font-size:10pt;font-weight:bold;margin:0 1mm 3mm;min-height:13mm}
+#quotation-print.pdf-export .paper-customer .customer-name{display:inline-block;min-width:85%;border-bottom:1px dotted #26385f;padding:0 2mm 1mm}
+#quotation-print.pdf-export .paper-customer .customer-phone{display:block;border-bottom:1px dotted #26385f;min-height:7mm;padding:1mm 0}
+#quotation-print.pdf-export .paper-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5pt}
+#quotation-print.pdf-export .paper-table th,#quotation-print.pdf-export .paper-table td{border:1px solid #26385f;padding:1.3mm 1.4mm}
+#quotation-print.pdf-export .paper-table th{text-align:center;height:11mm}
+#quotation-print.pdf-export .paper-table td{height:9.4mm}
+#quotation-print.pdf-export .paper-table .sno{width:6%}#quotation-print.pdf-export .paper-table .qty{width:12%}#quotation-print.pdf-export .paper-table .part{width:47%}#quotation-print.pdf-export .paper-table .rate{width:16%}#quotation-print.pdf-export .paper-table .amount{width:19%}
+#quotation-print.pdf-export .paper-table td:nth-child(1),#quotation-print.pdf-export .paper-table td:nth-child(2){text-align:center}
+#quotation-print.pdf-export .paper-table td:nth-child(4),#quotation-print.pdf-export .paper-table td:nth-child(5){text-align:right}
+#quotation-print.pdf-export .paper-total{display:grid;grid-template-columns:1fr 16% 19%;font-size:10pt;font-weight:bold}
+#quotation-print.pdf-export .paper-total>div{border:1px solid #26385f;border-top:0;padding:2mm}
+#quotation-print.pdf-export .paper-total .total-label{text-align:center}
+#quotation-print.pdf-export .paper-words{font-size:9pt;font-weight:bold;border-bottom:1px dotted #26385f;padding:2mm 1mm;min-height:9mm}
+#quotation-print.pdf-export .paper-signs{display:flex;justify-content:space-between;font-size:9pt;font-weight:bold;padding:2mm 1mm 4mm}
+#quotation-print.pdf-export .paper-brands{margin-top:auto;text-align:center;padding-top:2mm}
+#quotation-print.pdf-export .paper-brand-row{display:flex;justify-content:center;gap:2mm;align-items:center;margin:1.5mm 0}
+#quotation-print.pdf-export .paper-brand{border:1px solid #26385f;padding:1.5mm 2mm;font-size:9pt;font-weight:800}
+#quotation-print.pdf-export .paper-thanks{font:bold 14pt Georgia;text-align:center;margin-top:2mm}
 @media(max-width:800px){.quote-layout{grid-template-columns:1fr}.quote-products{max-height:430px}.quote-wrap{padding:28px 14px 50px}}
 /* Printable duplicate-book quotation matching the supplied Abbas Hardware pad */
 #quotation-print{display:none}

@@ -99,6 +99,14 @@
 #quotation-print.pdf-export .paper-total{font-size:12pt!important}
 #quotation-print.pdf-export .paper-words{font-size:11pt!important}
 
+
+/* Clean white page outside the quotation; keep only the four-edge paper border */
+@media print{
+ html,body{background:#fff!important}
+ #quotation-print{background:#fff!important;box-shadow:none!important}
+ #quotation-print .paper{background:#fff!important;border:1.5px solid #26385f!important;box-shadow:none!important;outline:0!important}
+}
+
 </style></head><body>
 <header><div class="top">Vadapalani, Chennai · Tamil Nadu <span>Product catalogue & quotation enquiries</span></div><nav><a class="brand" href="/"><b>AH</b><span>ABBAS HARDWARE<small>VADAPALANI · CHENNAI</small></span></a><div class="navlinks"><a href="/#home">Home</a><a href="/#products">Products</a><a href="/#contact">Contact</a></div></nav></header>
 <main class="quote-wrap"><div class="quote-head"><p class="eyebrow">ABBAS HARDWARE · VADAPALANI</p><h1>Build Your Quotation</h1><p class="muted">Select products, enter quantities and send your quotation request to our team.</p></div>

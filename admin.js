@@ -85,6 +85,47 @@ $("logout").onclick = async () => {
  location.reload();
 };
 
+// Resize large phone photos before upload to avoid mobile network/time-out failures.
+async function prepareUploadImage(file) {
+ const maxSide = 1600;
+ let source, width, height, cleanup = null;
+ try {
+  if (window.createImageBitmap) {
+   source = await createImageBitmap(file);
+   width = source.width;
+   height = source.height;
+  }
+ } catch (_) {}
+ if (!source) {
+  source = new Image();
+  const objectUrl = URL.createObjectURL(file);
+  cleanup = () => URL.revokeObjectURL(objectUrl);
+  source.src = objectUrl;
+  await new Promise((resolve, reject) => {
+   source.onload = resolve;
+   source.onerror = () => reject(new Error("This photo format is not supported by this browser. Please choose a JPG or PNG photo."));
+  });
+  width = source.naturalWidth;
+  height = source.naturalHeight;
+ }
+ try {
+  const scale = Math.min(1, maxSide / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
+  if (!blob) throw new Error("Could not prepare this photo. Please try another JPG image.");
+  return blob;
+ } finally {
+  if (source && typeof source.close === "function") source.close();
+  if (cleanup) cleanup();
+ }
+}
+
 // Save product and upload image
 $("product-form").addEventListener("submit", async e => {
  e.preventDefault();
@@ -98,15 +139,30 @@ $("product-form").addEventListener("submit", async e => {
    return;
   }
 
-  const safeName = selectedImage.name.replace(
-   /[^a-zA-Z0-9._-]/g, "_"
-  );
+  let imageBlob;
+  try {
+   imageBlob = await prepareUploadImage(selectedImage);
+  } catch (prepareError) {
+   alert(prepareError.message || "Could not prepare the selected photo.");
+   return;
+  }
 
-  const filePath = Date.now() + "-" + safeName;
+  const filePath = Date.now() + "-" + Math.random().toString(36).slice(2) + ".jpg";
 
-  const { error: uploadError } = await db.storage
-   .from("product-images")
-   .upload(filePath, selectedImage);
+  let uploadError;
+  try {
+   const result = await db.storage
+    .from("product-images")
+    .upload(filePath, imageBlob, {
+     contentType: "image/jpeg",
+     cacheControl: "3600",
+     upsert: false
+    });
+   uploadError = result.error;
+  } catch (networkError) {
+   alert("Image upload failed. Please check your mobile internet connection and try again. " + (networkError.message || ""));
+   return;
+  }
 
   if (uploadError) {
    alert("Image upload failed: " + uploadError.message);

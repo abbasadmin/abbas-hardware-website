@@ -24,7 +24,7 @@ async function loadProductPage() {
     '</div><div class="product-detail-copy"><p class="eyebrow">' + esc([p.brand,p.category].filter(Boolean).join(" · ")) +
     '</p><h1>' + esc(p.name) + '</h1><span class="stock-badge ' + (p.stock_status === "out_of_stock" ? "out-of-stock" : "in-stock") +
     '">' + (p.stock_status === "out_of_stock" ? "Out of Stock" : "In Stock") + '</span>' + (showPrice ? '<div class="detail-price">' + priceHtml + '</div>' : '') +
-    '</div><div class="product-description"><h2>Product description</h2><p>' + esc(p.description || "Contact us for product details.") +
+    '<div class="product-description"><h2>Product description</h2><p>' + esc(p.description || "Contact us for product details.") +
     '</p></div><div class="detail-actions"><button type="button" class="cta" id="download-product">Download product PDF</button>' +
     '<a class="cta" id="detail-whatsapp" target="_blank" rel="noopener" href="https://wa.me/918072139638?text=' + encodeURIComponent(message) + '">Enquire on WhatsApp</a></div></div></div>';
   document.getElementById("download-product").addEventListener("click", e => downloadCataloguePdf([p], "Abbas-Hardware-Product.pdf", e.currentTarget));

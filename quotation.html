@@ -3,11 +3,59 @@
 <style>
 .quote-wrap{max-width:1180px;margin:auto;padding:42px 20px 70px}.quote-head{margin-bottom:24px}.quote-head h1{margin:0;color:#f5f3ef;font-size:clamp(28px,4vw,42px)}.quote-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:22px;align-items:start}.quote-panel{background:#202124;border:1px solid #383a3e;border-radius:10px;padding:20px;color:#f1f1ef}.quote-panel h2{font-size:20px;margin:0 0 14px;color:#ffac59}.quote-search{width:100%;padding:12px;border:1px solid #555;background:#17191c;color:#fff;border-radius:6px;font:inherit;margin:0 0 14px}.quote-products{display:grid;gap:9px;max-height:620px;overflow:auto}.quote-product{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #414348;border-radius:7px}.quote-product img{width:58px;height:58px;object-fit:contain;background:#fff;border-radius:5px}.quote-product-info{min-width:0;flex:1}.quote-product-info strong{display:block}.quote-product-info small{color:#b4b7bc}.quote-product button,.quote-actions button{background:#ff9b43;color:#171719;border:0;border-radius:5px;padding:9px 12px;font-weight:700;cursor:pointer}.quote-product button:disabled{opacity:.4;cursor:not-allowed}.quote-line{display:grid;grid-template-columns:1fr 72px auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #414348}.quote-line input{width:72px;padding:7px;background:#17191c;color:#fff;border:1px solid #555;border-radius:5px}.quote-line button{background:transparent;color:#ffac59;border:0;cursor:pointer}.quote-field{margin:12px 0}.quote-field label{display:block;font-size:12px;color:#c8cbd0;margin-bottom:5px}.quote-field input{width:100%;padding:11px;background:#17191c;border:1px solid #555;color:#fff;border-radius:5px;font:inherit}.quote-total{display:flex;justify-content:space-between;border-top:1px solid #666;margin-top:15px;padding-top:14px;font-size:19px;font-weight:700}.quote-note{font-size:12px;color:#b4b7bc}.quote-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.quote-actions button:disabled{opacity:.4}.quote-empty{color:#b4b7bc}.quote-product .quote-stock{font-size:11px;color:#7ed69a}.quote-product .quote-stock.out{color:#ff8d8d}
 @media(max-width:800px){.quote-layout{grid-template-columns:1fr}.quote-products{max-height:430px}.quote-wrap{padding:28px 14px 50px}}
-@media print{body{background:#fff!important;color:#111!important}.top,header nav,.quote-head p,.quote-search,#quote-products-panel,.quote-actions,.quote-note,.quote-field:not(.customer-field){display:none!important}.quote-wrap{padding:0;max-width:none}.quote-layout{display:block}.quote-panel{background:#fff!important;color:#111!important;border:0;padding:0}.quote-panel h2{color:#111}.quote-line{border-color:#ddd}.quote-line button,.quote-line input{display:none}.quote-field input{border:0;color:#111;background:#fff;padding:0}.quote-total{color:#111}.quote-panel.customer-panel{display:block!important}footer{display:none}}
+/* Printable duplicate-book quotation matching the supplied Abbas Hardware pad */
+#quotation-print{display:none}
+@page{size:A4 portrait;margin:7mm}
+@media print{
+ html,body{background:#fff!important;color:#18264a!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body *{visibility:hidden!important}
+ #quotation-print,#quotation-print *{visibility:visible!important}
+ #quotation-print{display:block!important;position:absolute;left:0;top:0;width:100%;height:auto;padding:0;color:#18264a;font-family:Arial,sans-serif}
+ .quote-wrap,header,footer{display:none!important}
+ .paper{border:1.5px solid #26385f;padding:5mm 3.5mm 3mm;min-height:282mm;display:flex;flex-direction:column}
+ .paper-head{position:relative;text-align:center;min-height:31mm;border-bottom:0}
+ .paper-logo{position:absolute;left:3mm;top:1mm;width:24mm;height:24mm;border:2px solid #26385f;border-right-color:transparent;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:19pt;font-weight:bold;font-style:italic}
+ .paper-mobile{position:absolute;right:4mm;top:0;font-size:10pt;font-weight:bold}
+ .paper-head h1{font-family:Georgia,serif;font-size:23pt;line-height:1;margin:3mm 0 1mm;font-weight:700}
+ .paper-head .sub{font-size:9pt;line-height:1.35;font-weight:600}
+ .paper-meta{display:grid;grid-template-columns:1fr 1fr;gap:2mm 5mm;font-size:10pt;font-weight:bold;margin:0 1mm 2mm}
+ .paper-meta .date{text-align:right}
+ .paper-customer{font-size:10pt;font-weight:bold;margin:0 1mm 3mm;min-height:13mm}
+ .paper-customer .customer-name{display:inline-block;min-width:85%;border-bottom:1px dotted #26385f;padding:0 2mm 1mm}
+ .paper-customer .customer-phone{display:block;border-bottom:1px dotted #26385f;min-height:7mm;padding:1mm 0}
+ .paper-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5pt}
+ .paper-table th,.paper-table td{border:1px solid #26385f;padding:1.3mm 1.4mm}
+ .paper-table th{text-align:center;font-size:9.5pt;line-height:1.05;height:11mm}
+ .paper-table td{height:9.4mm}
+ .paper-table .sno{width:6%}.paper-table .qty{width:12%}.paper-table .part{width:47%}.paper-table .rate{width:16%}.paper-table .amount{width:19%}
+ .paper-table td:nth-child(1),.paper-table td:nth-child(2){text-align:center}
+ .paper-table td:nth-child(4),.paper-table td:nth-child(5){text-align:right}
+ .paper-total{display:grid;grid-template-columns:1fr 16% 19%;font-size:10pt;font-weight:bold}
+ .paper-total>div{border:1px solid #26385f;border-top:0;padding:2mm}
+ .paper-total .total-label{text-align:center}
+ .paper-words{font-size:9pt;font-weight:bold;border-bottom:1px dotted #26385f;padding:2mm 1mm;min-height:9mm}
+ .paper-signs{display:flex;justify-content:space-between;font-size:9pt;font-weight:bold;padding:2mm 1mm 4mm}
+ .paper-brands{margin-top:auto;border-top:0;text-align:center;padding-top:2mm}
+ .paper-brand-row{display:flex;justify-content:center;gap:2mm;align-items:center;margin:1.5mm 0}
+ .paper-brand{border:1px solid #26385f;padding:1.5mm 2mm;font-size:9pt;font-weight:800;line-height:1}
+ .paper-thanks{font-family:Georgia,serif;font-size:14pt;font-weight:bold;text-align:center;margin-top:2mm}
+}
 </style></head><body>
 <header><div class="top">Vadapalani, Chennai · Tamil Nadu <span>Product catalogue & quotation enquiries</span></div><nav><a class="brand" href="/"><b>AH</b><span>ABBAS HARDWARE<small>VADAPALANI · CHENNAI</small></span></a><div class="navlinks"><a href="/#home">Home</a><a href="/#products">Products</a><a href="/#contact">Contact</a></div></nav></header>
 <main class="quote-wrap"><div class="quote-head"><p class="eyebrow">ABBAS HARDWARE · VADAPALANI</p><h1>Build Your Quotation</h1><p class="muted">Select products, enter quantities and send your quotation request to our team.</p></div>
 <div class="quote-layout"><section class="quote-panel" id="quote-products-panel"><h2>1. Choose products</h2><input id="quote-search" class="quote-search" type="search" placeholder="Search product or brand…"><div id="quote-products" class="quote-products"><p class="quote-empty">Loading products…</p></div></section>
 <section class="quote-panel customer-panel"><h2>2. Your quotation</h2><div id="quote-cart"><p class="quote-empty">No products selected yet.</p></div><div class="quote-total"><span>Estimated total</span><span id="quote-total">₹0.00</span></div><p class="quote-note">Prices are indicative and subject to confirmation by Abbas Hardware. Final quotation, availability, taxes and delivery charges will be confirmed by our team.</p>
-<div class="quote-field customer-field"><label for="customer-name">Your name *</label><input id="customer-name" autocomplete="name" placeholder="Enter your name"></div><div class="quote-field customer-field"><label for="customer-phone">Mobile number *</label><input id="customer-phone" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="Enter mobile number"></div><div class="quote-actions"><button id="send-quote" type="button" disabled>Send via WhatsApp</button><button id="print-quote" type="button" disabled>Print / Save PDF</button></div></section></div></main><footer>© <span id="year"></span> Abbas Hardware, Vadapalani</footer>
+<div class="quote-field customer-field"><label for="customer-name">Your name *</label><input id="customer-name" autocomplete="name" placeholder="Enter your name"></div><div class="quote-field customer-field"><label for="customer-phone">Mobile number *</label><input id="customer-phone" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="Enter mobile number"></div><div class="quote-actions"><button id="send-quote" type="button" disabled>Send via WhatsApp</button><button id="print-quote" type="button" disabled>Print / Save PDF</button></div></section></div></main>
+<section id="quotation-print" aria-label="Printable quotation">
+ <div class="paper">
+  <div class="paper-head"><div class="paper-logo">SAB</div><div class="paper-mobile">Mob: 80721 39638</div><h1>Abbas Hardware</h1><div class="sub">Wholesale &amp; Retail Hardware<br>Modular Kitchen Accessories &amp; PVC Door Fitting<br>No. 92/10, Jawaharlal Nehru Road, Near State Bank,<br>100 Feet Road, Vadapalani, Chennai - 600 026.</div></div>
+  <div class="paper-meta"><div>No. VH: <span id="print-voucher"></span></div><div class="date">Date: <span id="print-date"></span></div></div>
+  <div class="paper-customer">M/s <span class="customer-name" id="print-customer"></span><span class="customer-phone" id="print-phone"></span></div>
+  <table class="paper-table"><thead><tr><th class="sno">S.No.</th><th class="qty">Qnty.</th><th class="part">Particulars</th><th class="rate">Rate</th><th class="amount">Amount<br>Rs. P.</th></tr></thead><tbody id="print-rows"></tbody></table>
+  <div class="paper-total"><div class="paper-words" id="print-amount-words"></div><div class="total-label">Total</div><div id="print-total" style="text-align:right"></div></div>
+  <div class="paper-signs"><span>Party Signature</span><span>Signature</span></div>
+  <div class="paper-brands"><div class="paper-brand-row"><span class="paper-brand">PTA</span><span class="paper-brand">Sleek</span><span class="paper-brand">EUROPA</span><span class="paper-brand">DORMA</span></div><div class="paper-brand-row"><span class="paper-brand">Godrej</span><span class="paper-brand">ebco</span><span class="paper-brand">OZONE</span><span class="paper-brand">FABER</span><span class="paper-brand">Hettich</span></div><div class="paper-thanks">Thank you come again</div></div>
+ </div>
+</section>
+<footer>© <span id="year"></span> Abbas Hardware, Vadapalani</footer>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="/config.js"></script><script defer src="/catalogue-pdf.js"></script><script defer src="/quotation.js"></script></body></html>

@@ -23,7 +23,7 @@ else {
    const valid=Number.isFinite(price)&&price>=0&&Number.isFinite(percent)&&percent>0&&percent<=100;
    const format=n=>"₹"+n.toLocaleString("en-IN",{maximumFractionDigits:2});
    const cls=modal?"modal-product-price":"";
-   return valid?`<span class="offer-price"><span class="discount-badge">${percent}% off</span><del>${format(price)}</del><strong class="${cls}">${format(Math.round(price*(100-percent))/100)}</strong></span>`:`<strong class="${cls}">${format(price)}</strong>`;
+   return !String(p.brand||"").trim().toLowerCase().includes("hablo")&&valid?`<span class="offer-price"><span class="discount-badge">${percent}% off</span><del>${format(price)}</del><strong class="${cls}">${format(Math.round(price*(100-percent))/100)}</strong></span>`:(String(p.brand||"").trim().toLowerCase()==="hablo"? "":`<strong class="${cls}">${format(price)}</strong>`);
   };
   const pageSize=40;
   const readPage=()=>Math.max(1,Math.floor(Number(new URL(location.href).searchParams.get("cataloguePage"))||1));

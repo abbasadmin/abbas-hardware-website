@@ -891,7 +891,10 @@ if (partyUploadButton) {
    const { data: sessionData, error: sessionError } = await db.auth.getSession();
    if (sessionError || !sessionData || !sessionData.session) throw new Error("Admin session expired. Please sign in again.");
    const safeName = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-   const path = "catalogues/parties/" + Date.now() + "-" + safeName + ".pdf";
+   const uniqueId = (window.crypto && typeof window.crypto.randomUUID === "function")
+    ? window.crypto.randomUUID().replace(/-/g, "").slice(0, 12)
+    : Math.random().toString(36).slice(2, 14);
+   const path = "catalogues/parties/" + Date.now() + "-" + uniqueId + "-" + safeName + ".pdf";
    const { error } = await db.storage.from("product-images").upload(path, file, {
     contentType: "application/pdf", cacheControl: "3600", upsert: false
    });

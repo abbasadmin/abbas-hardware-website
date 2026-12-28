@@ -51,7 +51,7 @@ else {
    const term=(searchInput?.value||"").trim().toLowerCase();
    const brand=brandFilter?.value||"";
    const category=categoryFilter?.value||"";
-   const filtered=data.filter(p=>(!brand||String(p.brand||"").trim()===brand)&&(!category||(category==="none"?!String(p.category||"").trim():category==="c:"+String(p.category||"").trim()))&&(!term||[p.name,p.brand,p.category].some(v=>String(v||"").toLowerCase().includes(term))));
+   const filtered=data.filter(p=>(!brand||String(p.brand||"").trim()===brand)&&(!category||(category==="none"?!String(p.category||"").trim():category==="c:"+String(p.category||"").trim()))&&(!term||[p.name,p.brand,p.category,p.description].some(v=>String(v||"").toLowerCase().includes(term))));
    page=Math.min(page,Math.max(1,Math.ceil(filtered.length/pageSize)));
    drawPager(filtered.length);
    list.innerHTML=filtered.slice((page-1)*pageSize,page*pageSize).map(p=>{return `<a class="product product-card" href="/product/${encodeURIComponent(p.id)}" aria-label="View ${escapeHtml(p.name)}"><div class="product-image-frame">${p.photo_url?`<img src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async">`:'<div class="product-no-image">No image</div>'}</div>${stockBadge(p)}<h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.brand||"")}${p.category?" · "+escapeHtml(p.category):""}</p>${renderPrice(p)}${p.description?`<p class="product-card-description">${escapeHtml(p.description)}</p>`:""}<span class="view-product">View details ↗</span></a>`}).join("")||'<p class="empty">No matching products found.</p>';

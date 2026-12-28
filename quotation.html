@@ -6,6 +6,7 @@
 #quotation-print.pdf-export{display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;left:0!important;top:0!important;z-index:99999;width:190mm;min-height:282mm;overflow:visible!important;background:#fff!important;color:#18264a!important;font-family:Arial,sans-serif}
 #quotation-print.pdf-export .paper{box-sizing:border-box;border:1.5px solid #26385f;padding:5mm 3.5mm 3mm;min-height:282mm;display:flex;flex-direction:column;background:#fff}
 #quotation-print.pdf-export .paper-head{position:relative;text-align:center;min-height:31mm}
+#quotation-print .quotation-label{font:700 12pt Arial,sans-serif;letter-spacing:2px;margin:0 0 1mm;text-align:center;color:#26385f}
 #quotation-print.pdf-export .paper-logo{position:absolute;left:3mm;top:1mm;width:24mm;height:24mm;border:2px solid #26385f;border-right-color:transparent;border-radius:50%;display:flex;align-items:center;justify-content:center;font:italic bold 19pt Georgia}
 #quotation-print.pdf-export .paper-mobile{position:absolute;right:4mm;top:0;font-size:10pt;font-weight:bold}
 #quotation-print.pdf-export .paper-head h1{font:700 23pt Georgia;margin:3mm 0 1mm}
@@ -43,6 +44,7 @@
  .quote-wrap,header,footer{display:none!important}
  .paper{border:1.5px solid #26385f;padding:5mm 3.5mm 3mm;min-height:282mm;display:flex;flex-direction:column}
  .paper-head{position:relative;text-align:center;min-height:31mm;border-bottom:0}
+ .quotation-label{font-size:12pt;font-weight:700;letter-spacing:2px;margin:0 0 1mm;text-align:center;color:#26385f}
  .paper-logo{position:absolute;left:3mm;top:1mm;width:24mm;height:24mm;border:2px solid #26385f;border-right-color:transparent;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:19pt;font-weight:bold;font-style:italic}
  .paper-mobile{position:absolute;right:4mm;top:0;font-size:10pt;font-weight:bold}
  .paper-head h1{font-family:Georgia,serif;font-size:23pt;line-height:1;margin:3mm 0 1mm;font-weight:700}
@@ -115,7 +117,7 @@
 <div class="quote-field customer-field"><label for="customer-name">Your name *</label><input id="customer-name" autocomplete="name" placeholder="Enter your name"></div><div class="quote-field customer-field"><label for="customer-phone">Mobile number *</label><input id="customer-phone" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="Enter mobile number"></div><div class="quote-actions"><button id="send-quote" type="button" disabled>Send via WhatsApp</button><button id="print-quote" type="button" disabled>Print</button><button id="download-quote" type="button" disabled>Save as PDF</button></div></section></div></main>
 <section id="quotation-print" aria-label="Printable quotation">
  <div class="paper">
-  <div class="paper-head"><div class="paper-logo">SAB</div><div class="paper-mobile">Mob: 80721 39638</div><h1>Abbas Hardware</h1><div class="sub">Wholesale &amp; Retail Hardware<br>Modular Kitchen Accessories &amp; PVC Door Fitting<br>No. 92/10, Jawaharlal Nehru Road, Near State Bank,<br>100 Feet Road, Vadapalani, Chennai - 600 026.</div></div>
+  <div class="paper-head"><div class="paper-logo">SAB</div><div class="paper-mobile">Mob: 80721 39638</div><div class="quotation-label">QUOTATION</div><h1>Abbas Hardware</h1><div class="sub">Wholesale &amp; Retail Hardware<br>Modular Kitchen Accessories &amp; PVC Door Fitting<br>No. 92/10, Jawaharlal Nehru Road, Near State Bank,<br>100 Feet Road, Vadapalani, Chennai - 600 026.</div></div>
   <div class="paper-meta"><div>No. VH: <span id="print-voucher"></span></div><div class="date">Date: <span id="print-date"></span></div></div>
   <div class="paper-customer">M/s <span class="customer-name" id="print-customer"></span><span class="customer-phone" id="print-phone"></span></div>
   <table class="paper-table"><thead><tr><th class="sno">S.No.</th><th class="qty">Qnty.</th><th class="part">Particulars</th><th class="rate">Rate</th><th class="amount">Amount<br>Rs. P.</th></tr></thead><tbody id="print-rows"></tbody></table>

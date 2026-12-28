@@ -733,6 +733,100 @@ $("bulk-pdf-import-btn").addEventListener("click", async () => {
  finally{button.disabled=false;}
 });
 
+// Company party catalogue collection: separate PDFs in the catalogues/parties folder.
+const partyNameInput = document.getElementById("party-catalogue-name");
+const partyFileInput = document.getElementById("party-catalogue-file");
+const partyUploadButton = document.getElementById("upload-party-catalogue");
+const partyStatus = document.getElementById("party-catalogue-status");
+const partyList = document.getElementById("party-catalogue-list");
+
+async function loadPartyCatalogues() {
+ if (!db || !partyList) return;
+ partyList.textContent = "Loading saved catalogues…";
+ try {
+  const { data, error } = await db.storage.from("product-images").list("catalogues/parties", {
+   limit: 500, sortBy: { column: "created_at", order: "desc" }
+  });
+  if (error) throw error;
+  const files = (data || []).filter(item => item.name && item.name.toLowerCase().endsWith(".pdf"));
+  partyList.replaceChildren();
+  if (!files.length) {
+   partyList.textContent = "No company party catalogues saved yet.";
+   return;
+  }
+  files.forEach(file => {
+   const path = "catalogues/parties/" + file.name;
+   const row = document.createElement("div");
+   row.className = "adminrow";
+   row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap";
+   const label = document.createElement("strong");
+   label.textContent = file.name.replace(/^\d+-/, "").replace(/\.pdf$/i, "").replace(/-/g, " ");
+   const actions = document.createElement("div");
+   actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+   const { data: urlData } = db.storage.from("product-images").getPublicUrl(path);
+   const view = document.createElement("a");
+   view.href = urlData.publicUrl; view.target = "_blank"; view.rel = "noopener"; view.textContent = "View";
+   const download = document.createElement("a");
+   download.href = urlData.publicUrl + (urlData.publicUrl.includes("?") ? "&" : "?") + "download";
+   download.textContent = "Download"; download.setAttribute("download", "");
+   const remove = document.createElement("button");
+   remove.type = "button"; remove.className = "secondary"; remove.textContent = "Delete";
+   remove.addEventListener("click", async () => {
+    if (!confirm("Delete this catalogue PDF? This cannot be undone.")) return;
+    remove.disabled = true;
+    const result = await db.storage.from("product-images").remove([path]);
+    if (result.error) {
+     partyStatus.textContent = "Delete failed: " + result.error.message;
+     remove.disabled = false;
+     return;
+    }
+    partyStatus.textContent = "Catalogue deleted.";
+    await loadPartyCatalogues();
+   });
+   actions.append(view, download, remove);
+   row.append(label, actions);
+   partyList.appendChild(row);
+  });
+ } catch (error) {
+  partyList.textContent = "Could not load catalogues: " + (error.message || "Please try again.");
+ }
+}
+
+if (partyUploadButton) {
+ partyUploadButton.addEventListener("click", async () => {
+  const file = partyFileInput.files && partyFileInput.files[0];
+  const name = (partyNameInput.value || "").trim();
+  if (!name) { partyStatus.textContent = "Enter the company / party name."; return; }
+  if (!file) { partyStatus.textContent = "Select a PDF file first."; return; }
+  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+   partyStatus.textContent = "Only PDF files are supported."; return;
+  }
+  if (file.size > 50 * 1024 * 1024) {
+   partyStatus.textContent = "PDF is over 50 MB. Compress it and try again."; return;
+  }
+  partyUploadButton.disabled = true;
+  partyStatus.textContent = "Uploading catalogue…";
+  try {
+   const { data: sessionData, error: sessionError } = await db.auth.getSession();
+   if (sessionError || !sessionData || !sessionData.session) throw new Error("Admin session expired. Please sign in again.");
+   const safeName = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+   const path = "catalogues/parties/" + Date.now() + "-" + safeName + ".pdf";
+   const { error } = await db.storage.from("product-images").upload(path, file, {
+    contentType: "application/pdf", cacheControl: "3600", upsert: false
+   });
+   if (error) throw error;
+   partyStatus.textContent = "Saved successfully.";
+   partyNameInput.value = "";
+   partyFileInput.value = "";
+   await loadPartyCatalogues();
+  } catch (error) {
+   partyStatus.textContent = "Upload failed: " + (error.message || "Please try again.");
+  } finally {
+   partyUploadButton.disabled = false;
+  }
+ });
+}
+
 // Upload the full company catalogue to public Supabase Storage.
 const companyCatalogueInput = document.getElementById("company-catalogue-file");
 const companyCatalogueUploadButton = document.getElementById("upload-company-catalogue");

@@ -422,7 +422,7 @@ function importColumn(row,names) {
  for(const name of names) if(row[name]!==undefined)return row[name];
  return "";
 }
-function normalizeZipPath(value){return String(value||"").replace(/\\\\/g,"/").replace(/^\\.\\//,"").replace(/^\\/+|\\/+$/g,"").toLowerCase();}
+function normalizeZipPath(value){return String(value||"").split("\\").join("/").split("/").filter(part=>part&&part!==".").join("/").toLowerCase();}
 function findZipImage(zip,imageName){
  const wanted=normalizeZipPath(imageName);
  const entries=Object.values(zip.files).filter(entry=>!entry.dir);

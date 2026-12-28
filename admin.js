@@ -8,6 +8,30 @@ const valid = window.SUPABASE_URL &&
 
 let db = null;
 let selectedImage = null;
+let dashboardLoading = false;
+
+async function openAdminDashboard() {
+ $("login-panel").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+ $("login-panel").style.display = "none";
+ $("dashboard").style.display = "block";
+ if (dashboardLoading) return;
+ dashboardLoading = true;
+ try {
+  await Promise.allSettled([loadProducts(), loadProductInterest()]);
+ } finally {
+  dashboardLoading = false;
+ }
+}
+
+if (db) {
+ db.auth.onAuthStateChange((_event, session) => {
+  if (session) void openAdminDashboard();
+ });
+ db.auth.getSession().then(({ data, error }) => {
+  if (!error && data && data.session) void openAdminDashboard();
+ }).catch(() => {});
+}
 
 if (valid && window.supabase && typeof window.supabase.createClient === "function") {
  db = window.supabase.createClient(
@@ -79,9 +103,7 @@ $("login-form").addEventListener("submit", async e => {
    return;
   }
   message.textContent = "Login successful. Opening admin panel…";
-  $("login-panel").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-  await Promise.allSettled([loadProducts(), loadProductInterest()]);
+  await openAdminDashboard();
  } catch (error) {
   message.textContent = "Login error: " + (error && error.message ? error.message : "Please check your connection and try again.");
  } finally {

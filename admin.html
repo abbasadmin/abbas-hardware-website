@@ -8,13 +8,23 @@
 <button type="button" id="draft-description" class="secondary">Create description draft</button>
 <p id="draft-message" role="status"></p></details><label>Price (₹)<input id="price" type="number" min="0" step="0.01" required></label><label>Discount (%) (optional)<input id="discount-percent" type="number" min="0" max="100" step="0.01" value="0"></label><label>Photo URL (optional)<input id="photo" type="url" placeholder="https://…"></label><label>Stock availability<select id="stock-status"><option value="in_stock">In Stock</option><option value="out_of_stock">Out of Stock</option></select></label><button id="save-product">Save product</button><button type="button" id="cancel-edit" class="secondary">Clear</button></form><section class="panel" style="margin:22px 0"><h2>Bulk Import Products (ZIP)</h2><p class="muted">Upload a product ZIP containing product_import.csv and its images. The system checks every product-to-image match first and shows a preview before import. Existing products (including manually changed photos) are never overwritten; matching products are skipped.</p><label for="bulk-zip">Select product ZIP file</label><input id="bulk-zip" type="file" accept=".zip,application/zip"><button type="button" id="bulk-import-btn" style="margin-top:12px">Import Products</button><p id="bulk-import-status" class="message" role="status" aria-live="polite"></p></section><section class="panel" style="margin:22px 0"><h2>Import Products from PDF</h2><p class="muted">Upload a product catalogue PDF with up to 100 pages/products. Each page is saved as a product image; available PDF text is used for product names and descriptions. Existing matching products are skipped.</p><label for="bulk-pdf">Select catalogue PDF</label><input id="bulk-pdf" type="file" accept="application/pdf,.pdf"><button type="button" id="bulk-pdf-import-btn" style="margin-top:12px">Import from PDF</button><p id="bulk-pdf-import-status" class="message" role="status" aria-live="polite"></p></section><section class="panel catalogue-upload-panel" style="margin:22px 0">
 <h2>Company Catalogue PDF</h2>
-<p class="muted">Upload the complete 150+ page company catalogue. Customers can view it on the website and download the original PDF. Uploading a new PDF replaces the current catalogue.</p>
+<p class="muted">Upload the complete company catalogue for the main website.</p>
 <label for="company-catalogue-title">Catalogue title</label>
 <input id="company-catalogue-title" type="text" maxlength="100" value="Abbas Hardware – Company Catalogue" placeholder="Enter catalogue title">
 <label for="company-catalogue-file">Select company catalogue PDF</label>
 <input id="company-catalogue-file" type="file" accept="application/pdf,.pdf">
 <button type="button" id="upload-company-catalogue" style="margin-top:12px">Upload / Replace Catalogue</button>
 <p id="company-catalogue-upload-status" class="message" role="status" aria-live="polite"></p>
+<hr style="margin:22px 0">
+<h2>Company Parties Catalogue Collection</h2>
+<p class="muted">Store 15+ supplier / company party catalogue PDFs separately. View, download or delete each PDF whenever needed.</p>
+<label for="party-catalogue-name">Company / Party name</label>
+<input id="party-catalogue-name" type="text" maxlength="100" placeholder="e.g. OZONE, HAFELE">
+<label for="party-catalogue-file">Select PDF</label>
+<input id="party-catalogue-file" type="file" accept="application/pdf,.pdf">
+<button type="button" id="upload-party-catalogue" style="margin-top:12px">Save Catalogue PDF</button>
+<p id="party-catalogue-status" class="message" role="status" aria-live="polite"></p>
+<div id="party-catalogue-list" style="margin-top:16px"></div>
 </section>
 <h2>Products</h2><div class="category-tools"><label><input type="checkbox" id="select-products"> Select all listed products</label><label>Set category for selected products<input id="bulk-category" list="category-options" placeholder="Choose or enter category"></label><button type="button" id="apply-category">Apply category</button><p id="category-message" role="status"></p></div><div id="admin-products"></div><h2>Customer product interest</h2><p class="muted">Anonymous product views and WhatsApp enquiry-button clicks. This does not show customer identity or confirm that a WhatsApp message was sent.</p><div id="product-interest"></div></section></main>
 <footer>Abbas Hardware · Vadapalani</footer><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script><script src="config.js"></script><script src="admin.js"></script></body></html>

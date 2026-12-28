@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Company Catalogue | Abbas Hardware</title>
+<meta name="description" content="View and download the official Abbas Hardware company catalogue.">
+<link rel="icon" type="image/svg+xml" href="/abbas-hardware-icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="industrial-theme.css">
+<style>
+.catalogue-page{max-width:1180px;margin:0 auto;padding:28px 18px 48px}
+.catalogue-brand{display:flex;align-items:center;gap:14px;margin:8px 0 26px}
+.catalogue-brand-mark{display:grid;place-items:center;width:58px;height:58px;border-radius:12px;background:#172536;color:#f4d18a;font-size:25px;font-weight:800;border:1px solid #c5a66b}
+.catalogue-brand h1{margin:0;font-size:clamp(22px,4vw,34px);letter-spacing:.04em}
+.catalogue-brand p{margin:3px 0 0;color:#8b744e;font-size:12px;letter-spacing:.16em}
+.catalogue-page h2{margin-bottom:8px}
+.catalogue-page .muted{margin-top:0}
+.catalogue-page-actions{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+.catalogue-page-actions a{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:6px;text-decoration:none}
+#company-catalogue-viewer{display:block;width:100%;height:82vh;min-height:560px;border:1px solid #d8d2c6;border-radius:8px;background:#fff}
+.catalogue-wait{padding:24px;border:1px dashed #b7aa91;border-radius:8px;color:#786b56}
+@media(max-width:600px){.catalogue-page{padding:20px 12px 32px}#company-catalogue-viewer{height:72vh;min-height:460px}.catalogue-page-actions{flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="top">Vadapalani, Chennai · Tamil Nadu <span>Official Company Catalogue</span></div></header>
+<main class="catalogue-page">
+<div class="catalogue-brand"><div class="catalogue-brand-mark">AH</div><div><h1>ABBAS HARDWARE</h1><p>VADAPALANI · CHENNAI</p></div></div>
+<h2>Company Catalogue</h2>
+<p class="muted">Browse the complete catalogue below, or download the PDF to your device.</p>
+<div class="catalogue-page-actions">
+<a class="cta" id="company-catalogue-download" href="#" download="Abbas-Hardware-Company-Catalogue.pdf">Download PDF</a>
+<a class="secondary" id="company-catalogue-open" href="#" target="_blank" rel="noopener">Open PDF in new tab</a>
+<a class="secondary" href="/">Back to Home</a>
+</div>
+<div id="company-catalogue-status" class="catalogue-wait">Loading Abbas Hardware catalogue…</div>
+<iframe id="company-catalogue-viewer" title="Abbas Hardware company catalogue PDF" loading="lazy" hidden></iframe>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="config.js"></script>
+<script defer src="catalogue-pdf.js"></script>
+</body>
+</html>

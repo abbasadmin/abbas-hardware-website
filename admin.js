@@ -557,18 +557,18 @@ $("bulk-import-btn").addEventListener("click",async()=>{
 
 // Direct PDF catalogue import: supports up to 100 pages/products.
 function pdfPageProductDetails(textContent,pageNo){
- const lines=textContent.items.map(item=>String(item.str||"").replace(/\\s+/g," ").trim()).filter(Boolean);
+ const lines=textContent.items.map(item=>String(item.str||"").replace(/\s+/g," ").trim()).filter(Boolean);
  const clean=lines.filter(line=>
-  !/^www\\.|^https?:|^page \\d+|^catalogue$/i.test(line) &&
-  !/^(?:code|sku|item code|mrp|price|rs\\.?|₹)\\s*[:#-]?/i.test(line) &&
+  !/^www\.|^https?:|^page \d+|^catalogue$/i.test(line) &&
+  !/^(?:code|sku|item code|mrp|price|rs\.?|₹)\s*[:#-]?/i.test(line) &&
   !/^[A-Z0-9-]{3,18}$/.test(line) &&
-  !/^\\d+(?:[.,]\\d+)?(?:mm|cm|kg|pcs|pc|set|ltr|litre)?$/i.test(line)
+  !/^\d+(?:[.,]\d+)?(?:mm|cm|kg|pcs|pc|set|ltr|litre)?$/i.test(line)
  );
- const name=clean.find(line=>line.length>=4&&line.length<=90&&!/^\\d+[.)]?$/.test(line)) || ("Catalogue Product - Page "+pageNo);
+ const name=clean.find(line=>line.length>=4&&line.length<=90&&!/^\d+[.)]?$/.test(line)) || ("Catalogue Product - Page "+pageNo);
  const suggested=suggestProductDescription(name);
  const useful=clean.filter(line=>line!==name&&line.length>=24&&/[a-z]{3,}/i.test(line)&&!/^available now$/i.test(line));
  const description=suggested || (useful.length
-  ? name+". "+useful.slice(0,5).join(" ").replace(/\\s+/g," ").slice(0,1200)
+  ? name+". "+useful.slice(0,5).join(" ").replace(/\s+/g," ").slice(0,1200)
   : "Please contact Abbas Hardware for product specifications, available sizes and finishes.");
  return {name,description};
 }

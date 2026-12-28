@@ -293,3 +293,29 @@ textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #
 
 /* Product offers */
 .offer-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.offer-price del{font-size:.9em;color:inherit;opacity:.7}.discount-badge{display:inline-block;background:#246746;color:#fff;border-radius:5px;padding:3px 7px;font-size:12px;font-weight:700}.offer-price strong{color:inherit}
+
+
+/* New Year 2027 homepage celebration — no discounts or promotional pricing */
+.christmas-corner{display:none!important}
+.new-year-banner{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:9px;text-align:center;margin:0 auto 28px;padding:25px 22px;
+  max-width:760px;border:1px solid rgba(226,190,112,.62);border-radius:12px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(191,145,63,.22),transparent 62%),linear-gradient(120deg,#111d2b,#202b38 52%,#101923);
+  box-shadow:0 16px 42px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.07);
+}
+.new-year-banner:before,.new-year-banner:after{content:"✦  ·  ✧  ·  ✦";position:absolute;color:#e8c77d;opacity:.5;letter-spacing:13px;font-size:13px;pointer-events:none}
+.new-year-banner:before{top:13px;left:14px}
+.new-year-banner:after{bottom:13px;right:14px}
+.new-year-kicker{font-size:10px;font-weight:800;letter-spacing:3px;color:#e8c77d}
+.new-year-banner strong{font-size:clamp(25px,5vw,43px);line-height:1.08;letter-spacing:1px;color:#fff;font-weight:850}
+.new-year-banner strong em{font-style:normal;color:#edca7d;text-shadow:0 0 22px rgba(237,202,125,.22)}
+.new-year-message{max-width:540px;color:#e2e5e9;font-size:13px;line-height:1.65}
+.new-year-spark{position:absolute;right:25px;top:25px;color:#f2d58d;font-size:24px;opacity:.8}
+@media(max-width:700px){
+  .new-year-banner{margin:0 0 22px;padding:24px 17px;border-radius:9px;gap:8px}
+  .new-year-kicker{font-size:9px;letter-spacing:2.5px}
+  .new-year-message{font-size:12px;padding:0 8px}
+  .new-year-spark{right:13px;top:12px;font-size:18px}
+}

@@ -496,14 +496,18 @@ $("bulk-import-btn").addEventListener("click",async()=>{
 
 // Direct PDF catalogue import: supports up to 100 pages/products.
 const pdfKnownProductNames = {
- 4:"Door Straightener",12:"Wooden Pantry Unit",13:"Wooden Wicker Basket",
- 14:"Auto Lid Dustbin – 14 Litre",17:"Concealed Door Closer",
- 18:"Thick Door 3D Soft Close Hinges",19:"Cylindrical Lock",20:"PVC Rolling Shutter",
- 21:"SS Short Arm Soft Close Hinges",22:"Pull Out Trouser Rack",23:"Pelmet Arm Door Closer",
- 24:"Premium SS Soft Close Hinges",25:"Glass Universal Magic Corner",
- 26:"20 mm Black Soft-Close Hinge",29:"Wardrobe Slide Fitting",32:"3D Soft Closing Hinges",
- 33:"Slip On Soft Closing Hinges",36:"Glass Bottle Pull Out",37:"Gola Profile",
- 38:"S Corner Solution",40:"PVD T Profile"
+ 1:"Aluminium Organized Inner Drawer",
+ 2:"Seasoning Pull-Out",
+ 3:"OZONE Special Hinges – Product Price List",
+ 4:"Wall Shelf Rod",
+ 5:"Short Arm Hinge",
+ 6:"Bi-Fold Lift-Up",
+ 7:"Round Waste Bin (PVC)",
+ 8:"Ozoline Plus Sliding System",
+ 9:"Bed Lift-Up System",
+ 10:"Space Saving Table Brackets",
+ 11:"Rolling Shutter",
+ 12:"Universal Bottle Pull Out & Kitchen Tall Unit"
 };
 function pdfPageProductDetails(textContent,pageNo){
  const lines=textContent.items.map(item=>String(item.str||"").trim()).filter(Boolean);
@@ -534,7 +538,7 @@ $("bulk-pdf-import-btn").addEventListener("click", async () => {
     status.textContent="Reading page "+pageNo+"/"+pdf.numPages+"…";
     const page=await pdf.getPage(pageNo);
     const details=pdfPageProductDetails(await page.getTextContent(),pageNo);
-    const name=details.name,brand="HABLO",key=name.toLowerCase()+"|"+brand.toLowerCase();
+    const name=details.name,brand="OZONE",key=name.toLowerCase()+"|"+brand.toLowerCase();
     if(known.has(key)){skipped++;status.textContent="Page "+pageNo+"/"+pdf.numPages+" · duplicate skipped: "+name;continue;}
     const viewport=page.getViewport({scale:1.45});
     const canvas=document.createElement("canvas");

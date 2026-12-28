@@ -735,6 +735,75 @@ $("bulk-pdf-import-btn").addEventListener("click", async () => {
 
 // Company party catalogue collection: separate PDFs in the catalogues/parties folder.
 const partyNameInput = document.getElementById("party-catalogue-name");
+const partyDescriptionInput = document.getElementById("party-catalogue-description");
+const partyDetectStatus = document.getElementById("party-catalogue-detect-status");
+let partyPdfDetectionSequence = 0;
+
+function detectPartyCompany(text, filename) {
+ const haystack = (String(filename || "") + " " + String(text || "")).toUpperCase();
+ const known = ["FABER","FRANKE","HAFELE","OZONE","DORMA","EBCO","GODREJ","HETTICH","BLUM","YALE","EUROPA","KICH"];
+ const match = known.find(name => new RegExp("\\b" + name + "\\b", "i").test(haystack));
+ if (match) return match;
+ const base = String(filename || "").replace(/\\.pdf$/i,"").replace(/^\\d+-/,"").replace(/[_-]+/g," ").trim();
+ return base ? base.replace(/\\b\\w/g, c => c.toUpperCase()).slice(0,100) : "";
+}
+
+function makePartyDescription(text) {
+ const lines = String(text || "").split(/[\\r\\n]+/).map(s => s.replace(/\\s+/g," ").trim())
+  .filter(s => s.length >= 18 && s.length <= 220)
+  .filter(s => !/^(page\\s+\\d+|www\\.|https?:|copyright|all rights reserved|contents)$/i.test(s))
+  .filter(s => !/^\\d+[\\s./-]*$/.test(s));
+ const unique = [...new Set(lines)];
+ return unique.slice(0,7).join(" ").slice(0,1100);
+}
+
+async function detectPartyPdfDetails(file) {
+ const sequence = ++partyPdfDetectionSequence;
+ if (!file || !window.pdfjsLib) return;
+ partyDetectStatus.textContent = "PDF-ல் இருந்து Company Name மற்றும் Description படிக்கிறது…";
+ try {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf = await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  let collected = "";
+  const pagesToRead = Math.min(pdf.numPages, 5);
+  for (let pageNo=1; pageNo<=pagesToRead; pageNo++) {
+   const page = await pdf.getPage(pageNo);
+   const content = await page.getTextContent();
+   collected += "\\n" + content.items.map(item=>String(item.str||"")).join(" ");
+  }
+  if (sequence !== partyPdfDetectionSequence) return;
+  if (collected.trim().length < 30 && window.Tesseract && pdf.numPages) {
+   partyDetectStatus.textContent = "PDF scan image-ஆக உள்ளது. OCR மூலம் படிக்கிறது…";
+   const page = await pdf.getPage(1);
+   const viewport = page.getViewport({scale:1.35});
+   const canvas = document.createElement("canvas");
+   canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+   await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+   const ocr = await Tesseract.recognize(canvas, "eng");
+   collected += "\\n" + String(ocr.data && ocr.data.text || "");
+   canvas.width = 0; canvas.height = 0;
+  }
+  if (sequence !== partyPdfDetectionSequence) return;
+  const company = detectPartyCompany(collected, file.name);
+  const description = makePartyDescription(collected);
+  if (company) partyNameInput.value = company;
+  if (description) partyDescriptionInput.value = description;
+  partyDetectStatus.textContent = (company ? "Company Name: "+company+". " : "Company name கண்டறியப்படவில்லை. ") +
+   (description ? "Description PDF-ல் இருந்து நிரப்பப்பட்டது. Save செய்வதற்கு முன் சரிபார்க்கவும்." :
+    "PDF-ல் searchable text கிடைக்கவில்லை. Description-ஐ கைமுறையாக உள்ளிடவும்.");
+ } catch (error) {
+  if (sequence === partyPdfDetectionSequence) partyDetectStatus.textContent =
+   "PDF auto-read செய்ய முடியவில்லை: "+(error.message||"Company name மற்றும் description-ஐ கைமுறையாக உள்ளிடவும்.");
+ }
+}
+
+if (partyFileInput) partyFileInput.addEventListener("change", () => {
+ const file = partyFileInput.files && partyFileInput.files[0];
+ if (!file) return;
+ if (!partyNameInput.value.trim() || /^FABER$/i.test(partyNameInput.value.trim())) partyNameInput.value = detectPartyCompany("", file.name);
+ partyDescriptionInput.value = "";
+ void detectPartyPdfDetails(file);
+});
 const partyFileInput = document.getElementById("party-catalogue-file");
 const partyUploadButton = document.getElementById("upload-party-catalogue");
 const partyStatus = document.getElementById("party-catalogue-status");
@@ -783,7 +852,7 @@ async function loadPartyCatalogues() {
    remove.addEventListener("click", async () => {
     if (!confirm("Delete this catalogue PDF? This cannot be undone.")) return;
     remove.disabled = true;
-    const deleted = await db.storage.from("product-images").remove([path]);
+    const deleted = await db.storage.from("product-images").remove([path, path.replace(/\\.pdf$/i, ".json")]);
     if (deleted.error) {
      partyStatus.textContent = "Delete failed: " + deleted.error.message;
      remove.disabled = false;
@@ -805,6 +874,7 @@ if (partyUploadButton) {
  partyUploadButton.addEventListener("click", async () => {
   const file = partyFileInput.files && partyFileInput.files[0];
   const name = (partyNameInput.value || "").trim();
+  const description = (partyDescriptionInput && partyDescriptionInput.value || "").trim();
   if (!name) { partyStatus.textContent = "Enter the company / party name."; return; }
   if (!file) { partyStatus.textContent = "Select a PDF file first."; return; }
   if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
@@ -824,8 +894,20 @@ if (partyUploadButton) {
     contentType: "application/pdf", cacheControl: "3600", upsert: false
    });
    if (error) throw error;
+   // Store the extracted company name and description beside the PDF as a small JSON sidecar.
+   const metadataPath = path.replace(/\\.pdf$/i, ".json");
+   const metadataBlob = new Blob([JSON.stringify({companyName:name, description, sourceFile:file.name, updatedAt:new Date().toISOString()})], {type:"application/json"});
+   const metadataUpload = await db.storage.from("product-images").upload(metadataPath, metadataBlob, {
+    contentType:"application/json", cacheControl:"3600", upsert:false
+   });
+   if (metadataUpload.error) {
+    await db.storage.from("product-images").remove([path]);
+    throw metadataUpload.error;
+   }
    partyStatus.textContent = "Saved successfully.";
    partyNameInput.value = "";
+   if (partyDescriptionInput) partyDescriptionInput.value = "";
+   if (partyDetectStatus) partyDetectStatus.textContent = "PDF select செய்ததும் Company Name மற்றும் Description தானாக நிரப்பப்படும்.";
    partyFileInput.value = "";
    await loadPartyCatalogues();
   } catch (error) {

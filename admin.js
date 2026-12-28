@@ -495,25 +495,11 @@ $("bulk-import-btn").addEventListener("click",async()=>{
 });
 
 // Direct PDF catalogue import: supports up to 100 pages/products.
-const pdfKnownProductNames = {
- 1:"Aluminium Organized Inner Drawer",
- 2:"Seasoning Pull-Out",
- 3:"OZONE Special Hinges – Product Price List",
- 4:"Wall Shelf Rod",
- 5:"Short Arm Hinge",
- 6:"Bi-Fold Lift-Up",
- 7:"Round Waste Bin (PVC)",
- 8:"Ozoline Plus Sliding System",
- 9:"Bed Lift-Up System",
- 10:"Space Saving Table Brackets",
- 11:"Rolling Shutter",
- 12:"Universal Bottle Pull Out & Kitchen Tall Unit"
-};
 function pdfPageProductDetails(textContent,pageNo){
  const lines=textContent.items.map(item=>String(item.str||"").trim()).filter(Boolean);
- const clean=lines.filter(line=>!/^(HABLO|www\\.|page \\d+|catalogue)$/i.test(line));
- const name=pdfKnownProductNames[pageNo] || (clean.find(line=>line.length>=4&&line.length<=90&&!/^\\d+[.)]?$/.test(line)) || ("HABLO Catalogue Product - Page "+pageNo));
- const description=(clean.join(" ").replace(/\\s+/g," ").slice(0,2500) || name+" by HABLO. Refer to catalogue page "+pageNo+" for product specifications and finish.");
+ const clean=lines.filter(line=>!/^www\\.|^page \\d+|^catalogue$/i.test(line));
+ const name=clean.find(line=>line.length>=4&&line.length<=90&&!/^\\d+[.)]?$/.test(line)) || ("Catalogue Product - Page "+pageNo);
+ const description=(clean.join(" ").replace(/\\s+/g," ").slice(0,2500) || name+" . Refer to catalogue page "+pageNo+" for product specifications and finish.");
  return {name,description};
 }
 $("bulk-pdf-import-btn").addEventListener("click", async () => {
@@ -532,9 +518,8 @@ $("bulk-pdf-import-btn").addEventListener("click", async () => {
   const {data:existing,error:existingError}=await db.from("products").select("name,brand");
   if(existingError)throw existingError;
   const known=new Set((existing||[]).map(p=>String(p.name||"").trim().toLowerCase()+"|"+String(p.brand||"").trim().toLowerCase()));
-  // Use the same brand names already represented in the home-page brand list.
+  // Seed suggestions from brands already used by products; new brand names can also be typed during import.
   const availableBrands=[...new Set((existing||[]).map(p=>String(p.brand||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-  if(!availableBrands.length)throw new Error("Home page brand list is empty. Add at least one brand before importing a PDF.");
   for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
    let filePath=null;
    try{
@@ -547,20 +532,25 @@ $("bulk-pdf-import-btn").addEventListener("click", async () => {
     let brand=matches.length===1?matches[0]:"";
     if(matches.length>1){
      const choices=matches.map((value,index)=>(index+1)+". "+value).join("\\n");
-     const answer=prompt("Page "+pageNo+" ("+details.name+") has multiple known brands. Enter the matching number:\\n"+choices);
+     const answer=prompt("Page "+pageNo+" ("+details.name+") contains multiple existing brands. Enter the matching number:\\n"+choices);
+     if(answer===null)throw new Error("Import cancelled by user.");
      const selected=Number(answer);
      if(Number.isInteger(selected)&&selected>=1&&selected<=matches.length)brand=matches[selected-1];
+     else throw new Error("Invalid brand selection. Import stopped.");
     }
     if(!brand){
      const choices=availableBrands.map((value,index)=>(index+1)+". "+value).join("\\n");
-     const answer=prompt("Brand not detected on PDF page "+pageNo+" ("+details.name+"). Logos/images may not be readable as text. Choose the brand for THIS page:\\n"+choices+"\\n\\nEnter the brand number, or Cancel to stop importing.");
-     if(answer===null)throw new Error("Import cancelled: brand was not confirmed.");
+     const promptText="Brand not detected on PDF page "+pageNo+" ("+details.name+"). Enter an existing brand number OR type a new brand name (for example OZONE).\\n"+(choices?choices+"\\n":"No existing brand names yet.\\n")+"\\nCancel to stop importing.";
+     const answer=prompt(promptText);
+     if(answer===null)throw new Error("Import cancelled by user.");
      const selected=Number(answer);
-     if(!Number.isInteger(selected)||selected<1||selected>availableBrands.length)throw new Error("Invalid brand selection. Import stopped without guessing.");
-     brand=availableBrands[selected-1];
+     if(Number.isInteger(selected)&&selected>=1&&selected<=availableBrands.length)brand=availableBrands[selected-1];
+     else if(answer.trim())brand=answer.trim();
+     else throw new Error("Brand name is required. Import stopped.");
+     if(!availableBrands.some(value=>value.toLowerCase()===brand.toLowerCase()))availableBrands.push(brand);
     }
     const key=details.name.toLowerCase()+"|"+brand.toLowerCase();
-    if(known.has(key)){skipped++;status.textContent="Page "+pageNo+"/"+pdf.numPages+" · duplicate skipped: "+name;continue;}
+    if(known.has(key)){skipped++;status.textContent="Page "+pageNo+"/"+pdf.numPages+" · duplicate skipped: "+details.name;continue;}
     const viewport=page.getViewport({scale:1.45});
     const canvas=document.createElement("canvas");
     canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
@@ -568,12 +558,12 @@ $("bulk-pdf-import-btn").addEventListener("click", async () => {
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.82));
     canvas.width=0;canvas.height=0;
     if(!blob)throw new Error("Could not render page "+pageNo);
-    const imageBlob=await prepareUploadImage(new File([blob],"hablo-page-"+pageNo+".jpg",{type:"image/jpeg"}));
+    const imageBlob=await prepareUploadImage(new File([blob],"catalogue-page-"+pageNo+".jpg",{type:"image/jpeg"}));
     filePath="catalogue-pdf-"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
     const upload=await db.storage.from("product-images").upload(filePath,imageBlob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
     if(upload.error)throw upload.error;
     const {data:publicData}=db.storage.from("product-images").getPublicUrl(filePath);
-    const inserted=await db.from("products").insert({name,brand,category:"Hardware",description:details.description,price:0,discount_percent:0,photo_url:publicData.publicUrl,stock_status:"in_stock"});
+    const inserted=await db.from("products").insert({name:details.name,brand,category:"Hardware",description:details.description,price:0,discount_percent:0,photo_url:publicData.publicUrl,stock_status:"in_stock"});
     if(inserted.error){await db.storage.from("product-images").remove([filePath]);throw inserted.error;}
     known.add(key);added++;
    }catch(itemError){failed++;status.textContent="Page "+pageNo+" failed: "+(itemError.message||"Unknown error");}

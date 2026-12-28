@@ -34,22 +34,29 @@
         const existingChip = [...brandList.querySelectorAll("[data-brand]")]
           .find(el => String(el.dataset.brand || "").trim().toLowerCase() === normalized);
 
-        if (!existingChip) {
-          const chip = document.createElement("button");
+        let chip = existingChip;
+        if (!chip) {
+          chip = document.createElement("button");
           chip.type = "button";
           chip.className = "brand-chip company-catalogue-brand";
-          chip.dataset.companyCatalogueUrl = pdfUrl;
           chip.textContent = companyName;
-          chip.setAttribute("aria-label", "Open " + companyName + " company catalogue PDF");
-          chip.addEventListener("click", () => window.open(pdfUrl, "_blank", "noopener"));
           brandList.append(chip);
         }
+        if (!chip.dataset.companyCatalogueBound) {
+          chip.dataset.companyCatalogueBound = "true";
+          chip.dataset.companyCatalogueUrl = pdfUrl;
+          chip.setAttribute("aria-label", "Open " + companyName + " company catalogue PDF");
+          chip.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            window.open(pdfUrl, "_blank", "noopener");
+          });
+        }
 
-        const existingOption = [...brandFilter.options]
-          .find(option => option.value.trim().toLowerCase() === companyName.toLowerCase());
-        if (!existingOption) {
-          const option = new Option(companyName + " (PDF Catalogue)", "catalogue:" + pdfUrl);
-          brandFilter.add(option);
+        const catalogueOption = [...brandFilter.options]
+          .find(option => option.value === "catalogue:" + pdfUrl);
+        if (!catalogueOption) {
+          brandFilter.add(new Option(companyName + " (PDF Catalogue)", "catalogue:" + pdfUrl));
         }
       }
 

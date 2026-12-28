@@ -744,12 +744,12 @@ function detectPartyCompany(text, filename) {
  const known = ["FABER","FRANKE","HAFELE","OZONE","DORMA","EBCO","GODREJ","HETTICH","BLUM","YALE","EUROPA","KICH"];
  const match = known.find(name => new RegExp("\\b" + name + "\\b", "i").test(haystack));
  if (match) return match;
- const base = String(filename || "").replace(/\\.pdf$/i,"").replace(/^\\d+-/,"").replace(/[_-]+/g," ").trim();
- return base ? base.replace(/\\b\\w/g, c => c.toUpperCase()).slice(0,100) : "";
+ const base = String(filename || "").replace(/\.pdf$/i,"").replace(/^\d+-/,"").replace(/[_-]+/g," ").trim();
+ return base ? base.replace(/\b\w/g, c => c.toUpperCase()).slice(0,100) : "";
 }
 
 function makePartyDescription(text) {
- const lines = String(text || "").split(/[\\r\\n]+/).map(s => s.replace(/\\s+/g," ").trim())
+ const lines = String(text || "").split(/[\r\n]+/).map(s => s.replace(/\s+/g," ").trim())
   .filter(s => s.length >= 18 && s.length <= 220)
   .filter(s => !/^(page\\s+\\d+|www\\.|https?:|copyright|all rights reserved|contents)$/i.test(s))
   .filter(s => !/^\\d+[\\s./-]*$/.test(s));
@@ -769,7 +769,7 @@ async function detectPartyPdfDetails(file) {
   for (let pageNo=1; pageNo<=pagesToRead; pageNo++) {
    const page = await pdf.getPage(pageNo);
    const content = await page.getTextContent();
-   collected += "\\n" + content.items.map(item=>String(item.str||"")).join(" ");
+   collected += "\\n" + content.items.map(item=>String(item.str||"")).join("\n");
   }
   if (sequence !== partyPdfDetectionSequence) return;
   if (collected.trim().length < 30 && window.Tesseract && pdf.numPages) {
@@ -797,6 +797,13 @@ async function detectPartyPdfDetails(file) {
  }
 }
 
+
+
+const partyFileInput = document.getElementById("party-catalogue-file");
+const partyUploadButton = document.getElementById("upload-party-catalogue");
+const partyStatus = document.getElementById("party-catalogue-status");
+const partyList = document.getElementById("party-catalogue-list");
+
 if (partyFileInput) partyFileInput.addEventListener("change", () => {
  const file = partyFileInput.files && partyFileInput.files[0];
  if (!file) return;
@@ -804,11 +811,6 @@ if (partyFileInput) partyFileInput.addEventListener("change", () => {
  partyDescriptionInput.value = "";
  void detectPartyPdfDetails(file);
 });
-const partyFileInput = document.getElementById("party-catalogue-file");
-const partyUploadButton = document.getElementById("upload-party-catalogue");
-const partyStatus = document.getElementById("party-catalogue-status");
-const partyList = document.getElementById("party-catalogue-list");
-
 async function loadPartyCatalogues() {
  if (!db || !partyList) return;
  partyList.textContent = "Loading saved catalogues…";

@@ -417,3 +417,11 @@ textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #
   .new-year-banner,.new-year-banner:before,.new-year-banner:after,
   .new-year-banner strong,.new-year-spark{animation:none!important}
 }
+
+
+/* Full company catalogue viewer */
+.company-catalogue-section[hidden]{display:none}
+.company-catalogue-actions{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
+.company-catalogue-actions .secondary{display:inline-flex;align-items:center;padding:12px 18px;text-decoration:none;border-radius:5px}
+#company-catalogue-viewer{display:block;width:100%;height:min(82vh,1050px);min-height:620px;border:1px solid #ded8cc;border-radius:7px;background:#fff}
+@media(max-width:600px){#company-catalogue-viewer{height:72vh;min-height:480px}.company-catalogue-actions{flex-direction:column;align-items:stretch}}

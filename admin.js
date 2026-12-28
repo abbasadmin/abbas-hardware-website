@@ -732,3 +732,44 @@ $("bulk-pdf-import-btn").addEventListener("click", async () => {
  }catch(error){status.textContent="PDF import stopped: "+(error.message||"Unknown error");}
  finally{button.disabled=false;}
 });
+
+// Upload the full company catalogue to public Supabase Storage.
+const companyCatalogueInput = document.getElementById("company-catalogue-file");
+const companyCatalogueUploadButton = document.getElementById("upload-company-catalogue");
+const companyCatalogueUploadStatus = document.getElementById("company-catalogue-upload-status");
+if (companyCatalogueInput && companyCatalogueUploadButton && companyCatalogueUploadStatus) {
+ companyCatalogueUploadButton.addEventListener("click", async () => {
+  const file = companyCatalogueInput.files && companyCatalogueInput.files[0];
+  if (!file) {
+   companyCatalogueUploadStatus.textContent = "Please select the company catalogue PDF first.";
+   return;
+  }
+  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+   companyCatalogueUploadStatus.textContent = "Only PDF files are supported.";
+   return;
+  }
+  if (file.size > 50 * 1024 * 1024) {
+   companyCatalogueUploadStatus.textContent = "This PDF is over 50 MB. Please compress it and try again.";
+   return;
+  }
+  companyCatalogueUploadButton.disabled = true;
+  companyCatalogueUploadStatus.textContent = "Uploading catalogue… Please keep this page open.";
+  try {
+   const { data: sessionData, error: sessionError } = await db.auth.getSession();
+   if (sessionError || !sessionData || !sessionData.session) throw new Error("Admin session expired. Please sign in again.");
+   const path = "catalogues/company-catalogue.pdf";
+   const { error } = await db.storage.from("product-images").upload(path, file, {
+    contentType: "application/pdf",
+    cacheControl: "3600",
+    upsert: true
+   });
+   if (error) throw error;
+   companyCatalogueUploadStatus.textContent = "Upload complete. The website catalogue is now updated.";
+   companyCatalogueInput.value = "";
+  } catch (error) {
+   companyCatalogueUploadStatus.textContent = "Upload failed: " + (error.message || "Please try again.");
+  } finally {
+   companyCatalogueUploadButton.disabled = false;
+  }
+ });
+}

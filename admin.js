@@ -744,14 +744,23 @@ async function loadPartyCatalogues() {
  if (!db || !partyList) return;
  partyList.textContent = "Loading saved catalogues…";
  try {
-  const { data, error } = await db.storage.from("product-images").list("catalogues/parties", {
+  // Read the parent folder first, then the party folder. This also verifies
+  // that the expected storage folder exists before reporting an empty list.
+  const parent = await db.storage.from("product-images").list("catalogues", {
    limit: 500, sortBy: { column: "created_at", order: "desc" }
   });
-  if (error) throw error;
-  const files = (data || []).filter(item => item.name && item.name.toLowerCase().endsWith(".pdf"));
+  if (parent.error) throw parent.error;
+  const folder = (parent.data || []).find(item => item.name === "parties" && item.id == null);
+  const result = await db.storage.from("product-images").list("catalogues/parties", {
+   limit: 500, sortBy: { column: "created_at", order: "desc" }
+  });
+  if (result.error) throw result.error;
+  const files = (result.data || []).filter(item => item.name && item.name.toLowerCase().endsWith(".pdf"));
   partyList.replaceChildren();
   if (!files.length) {
-   partyList.textContent = "No company party catalogues saved yet.";
+   partyList.textContent = folder
+    ? "Folder found, but no PDF files were returned. Please check Storage list permission for this bucket."
+    : "No PDF files found in catalogues/parties. Please upload again and refresh.";
    return;
   }
   files.forEach(file => {
@@ -760,7 +769,7 @@ async function loadPartyCatalogues() {
    row.className = "adminrow";
    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap";
    const label = document.createElement("strong");
-   label.textContent = file.name.replace(/^\d+-/, "").replace(/\.pdf$/i, "").replace(/-/g, " ");
+   label.textContent = file.name.replace(/^\\d+-/, "").replace(/\\.pdf$/i, "").replace(/-/g, " ");
    const actions = document.createElement("div");
    actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
    const { data: urlData } = db.storage.from("product-images").getPublicUrl(path);
@@ -774,9 +783,9 @@ async function loadPartyCatalogues() {
    remove.addEventListener("click", async () => {
     if (!confirm("Delete this catalogue PDF? This cannot be undone.")) return;
     remove.disabled = true;
-    const result = await db.storage.from("product-images").remove([path]);
-    if (result.error) {
-     partyStatus.textContent = "Delete failed: " + result.error.message;
+    const deleted = await db.storage.from("product-images").remove([path]);
+    if (deleted.error) {
+     partyStatus.textContent = "Delete failed: " + deleted.error.message;
      remove.disabled = false;
      return;
     }

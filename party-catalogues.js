@@ -21,10 +21,20 @@
       for (const file of files) {
         const path = "catalogues/parties/" + file.name;
         const { data: urlData } = bucket.getPublicUrl(path);
+        let catalogueMeta = {};
+        try {
+          const metaUrl = bucket.getPublicUrl(path.replace(/\\.pdf$/i, ".json")).data.publicUrl;
+          const metaResponse = await fetch(metaUrl);
+          if (metaResponse.ok) catalogueMeta = await metaResponse.json();
+        } catch (_) {}
         const card = document.createElement("article");
         card.className = "party-catalogue-card";
         const heading = document.createElement("h3");
-        heading.textContent = safeName(file.name);
+        heading.textContent = catalogueMeta.companyName || safeName(file.name);
+        const description = document.createElement("p");
+        description.className = "muted";
+        description.textContent = catalogueMeta.description || "View the company product catalogue PDF.";
+        description.style.cssText = "line-height:1.5;margin:0 0 14px";
         const actions = document.createElement("div");
         actions.className = "party-catalogue-actions";
         const view = document.createElement("a");
@@ -41,7 +51,7 @@
         download.textContent = "Download";
         download.className = "secondary";
         actions.append(view, download);
-        card.append(heading, actions);
+        card.append(heading, description, actions);
         list.append(card);
       }
     } catch (error) {

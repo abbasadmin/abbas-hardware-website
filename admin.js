@@ -535,7 +535,6 @@ $("bulk-pdf-import-btn").addEventListener("click", async () => {
   // Use the same brand names already represented in the home-page brand list.
   const availableBrands=[...new Set((existing||[]).map(p=>String(p.brand||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   if(!availableBrands.length)throw new Error("Home page brand list is empty. Add at least one brand before importing a PDF.");
-  let fallbackBrand="";
   for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
    let filePath=null;
    try{
@@ -553,15 +552,12 @@ $("bulk-pdf-import-btn").addEventListener("click", async () => {
      if(Number.isInteger(selected)&&selected>=1&&selected<=matches.length)brand=matches[selected-1];
     }
     if(!brand){
-     if(!fallbackBrand){
-      const choices=availableBrands.map((value,index)=>(index+1)+". "+value).join("\\n");
-      const answer=prompt("This PDF page's brand could not be read from its text (logos/images may not be readable). Choose the fallback brand for pages without a detected brand:\\n"+choices+"\\n\\nEnter the brand number, or Cancel to stop importing.");
-      if(answer===null)throw new Error("Import cancelled: brand was not confirmed.");
-      const selected=Number(answer);
-      if(!Number.isInteger(selected)||selected<1||selected>availableBrands.length)throw new Error("Invalid brand selection. Import stopped without guessing.");
-      fallbackBrand=availableBrands[selected-1];
-     }
-     brand=fallbackBrand;
+     const choices=availableBrands.map((value,index)=>(index+1)+". "+value).join("\\n");
+     const answer=prompt("Brand not detected on PDF page "+pageNo+" ("+details.name+"). Logos/images may not be readable as text. Choose the brand for THIS page:\\n"+choices+"\\n\\nEnter the brand number, or Cancel to stop importing.");
+     if(answer===null)throw new Error("Import cancelled: brand was not confirmed.");
+     const selected=Number(answer);
+     if(!Number.isInteger(selected)||selected<1||selected>availableBrands.length)throw new Error("Invalid brand selection. Import stopped without guessing.");
+     brand=availableBrands[selected-1];
     }
     const key=details.name.toLowerCase()+"|"+brand.toLowerCase();
     if(known.has(key)){skipped++;status.textContent="Page "+pageNo+"/"+pdf.numPages+" · duplicate skipped: "+name;continue;}

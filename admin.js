@@ -9,14 +9,15 @@ const valid = window.SUPABASE_URL &&
 let db = null;
 let selectedImage = null;
 
-if (valid) {
+if (valid && window.supabase && typeof window.supabase.createClient === "function") {
  db = window.supabase.createClient(
   window.SUPABASE_URL,
   window.SUPABASE_ANON_KEY
  );
+} else if (!valid) {
+ $("login-msg").textContent = "Setup required: connect Supabase first.";
 } else {
- $("login-msg").textContent =
-  "Setup required: connect Supabase first.";
+ $("login-msg").textContent = "Login service did not load. Refresh this page and try again.";
 }
 
 // Image picker
@@ -50,33 +51,41 @@ picker.addEventListener("change", () => {
 // Login
 $("login-form").addEventListener("submit", async e => {
  e.preventDefault();
- if (!db) return;
-
- const username = $("username").value.trim();
-
- if (username.toLowerCase() !==
-  window.ADMIN_USERNAME.toLowerCase()) {
-  $("login-msg").textContent =
-   "Invalid username or password.";
+ const message = $("login-msg");
+ if (!db) {
+  message.textContent = "Login service is unavailable. Refresh the page and try again.";
   return;
  }
-
- const email = username + "@abbas-hardware.local";
-
- const { error } = await db.auth.signInWithPassword({
-  email,
-  password: $("password").value
- });
-
- $("login-msg").textContent = error
-  ? "Login failed. Check username/password."
-  : "";
-
- if (!error) {
+ const button = $("login-form").querySelector('button[type="submit"],button:not([type])');
+ button.disabled = true;
+ message.textContent = "Signing in…";
+ try {
+  const username = $("username").value.trim();
+  if (!window.ADMIN_USERNAME || username.toLowerCase() !== window.ADMIN_USERNAME.toLowerCase()) {
+   message.textContent = "Invalid username or password.";
+   return;
+  }
+  const email = username + "@abbas-hardware.local";
+  const { data, error } = await db.auth.signInWithPassword({
+   email,
+   password: $("password").value
+  });
+  if (error) {
+   message.textContent = "Login failed: " + (error.message || "Check username and password.");
+   return;
+  }
+  if (!data || !data.session) {
+   message.textContent = "Login was not completed. Please try again.";
+   return;
+  }
+  message.textContent = "Login successful. Opening admin panel…";
   $("login-panel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
-  loadProducts();
-  loadProductInterest();
+  await Promise.allSettled([loadProducts(), loadProductInterest()]);
+ } catch (error) {
+  message.textContent = "Login error: " + (error && error.message ? error.message : "Please check your connection and try again.");
+ } finally {
+  button.disabled = false;
  }
 });
 

@@ -453,8 +453,8 @@ $("bulk-import-btn").addEventListener("click",async()=>{
   if(existingError)throw existingError;
   const existingKeys=new Set((existing||[]).map(p=>String(p.name||"").trim().toLowerCase()+"|"+String(p.brand||"").trim().toLowerCase()));
   const currentBrands=[...new Set((existing||[]).map(p=>String(p.brand||"").trim()).filter(Boolean))].sort();
-  const defaultBrand=prompt("Enter the brand name for these ZIP images (you can edit each product's brand in the preview):",currentBrands[0]||"");
-  if(defaultBrand===null)throw new Error("Import cancelled.");
+  // Do not use prompt(): it is blocked in the embedded browser. Brands are editable in the preview cards.
+  const defaultBrand=currentBrands[0]||"";
   const records=[];
   for(const entry of imageEntries){
    const blob=await entry.async("blob");

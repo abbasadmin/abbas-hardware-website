@@ -361,7 +361,7 @@ $("draft-description").addEventListener("click",()=>{
 });
 
 
-// Bulk import catalogue ZIP (CSV + product images). Requires an authenticated admin session.
+// Bulk import catalogue ZIP (CSV + product images). Existing products are never overwritten.
 function parseImportCSV(input) {
  const rows=[]; let row=[], field="", quoted=false;
  for(let i=0;i<input.length;i++){
@@ -372,8 +372,8 @@ function parseImportCSV(input) {
    else field+=ch;
   }else if(ch==='"') quoted=true;
   else if(ch===","){row.push(field);field="";}
-  else if(ch==="\n"||ch==="\r"){
-   if(ch==="\r"&&next==="\n")i++;
+  else if(ch==="\\n"||ch==="\\r"){
+   if(ch==="\\r"&&next==="\\n")i++;
    row.push(field);field="";
    if(row.some(v=>v.trim()))rows.push(row);
    row=[];
@@ -381,72 +381,84 @@ function parseImportCSV(input) {
  }
  row.push(field); if(row.some(v=>v.trim()))rows.push(row);
  if(!rows.length)return [];
- const headers=rows.shift().map(v=>v.trim().toLowerCase().replace(/^\uFEFF/,""));
+ const headers=rows.shift().map(v=>v.trim().toLowerCase().replace(/^\\uFEFF/,""));
  return rows.map(values=>Object.fromEntries(headers.map((key,index)=>[key,(values[index]||"").trim()])));
 }
-
-function importColumn(row, names) {
- for(const name of names) if(row[name]!==undefined) return row[name];
+function importColumn(row,names) {
+ for(const name of names) if(row[name]!==undefined)return row[name];
  return "";
 }
-
-$("bulk-import-btn").addEventListener("click", async () => {
- const input=$("bulk-zip"), status=$("bulk-import-status"), button=$("bulk-import-btn");
- const file=input.files && input.files[0];
- if(!file){status.textContent="Please select the HABLO ZIP file first.";return;}
- if(!window.JSZip){status.textContent="ZIP reader could not load. Refresh the page and try again.";return;}
- button.disabled=true;
- let added=0, skipped=0, failed=0;
+function normalizeZipPath(value){return String(value||"").replace(/\\\\/g,"/").replace(/^\\.\\//,"").replace(/^\\/+|\\/+$/g,"").toLowerCase();}
+function findZipImage(zip,imageName){
+ const wanted=normalizeZipPath(imageName);
+ const entries=Object.values(zip.files).filter(entry=>!entry.dir);
+ const exact=entries.filter(entry=>normalizeZipPath(entry.name)===wanted);
+ if(exact.length===1)return exact[0];
+ if(exact.length>1)throw new Error("Duplicate exact image path: "+imageName);
+ const base=wanted.split("/").pop();
+ const matches=entries.filter(entry=>normalizeZipPath(entry.name).split("/").pop()===base);
+ if(matches.length===1)return matches[0];
+ if(matches.length>1)throw new Error("Image filename is ambiguous in ZIP (more than one folder has "+base+"). Put the exact folder path in image_filename.");
+ return null;
+}
+$("bulk-import-btn").addEventListener("click",async()=>{
+ const input=$("bulk-zip"),status=$("bulk-import-status"),button=$("bulk-import-btn");
+ const file=input.files&&input.files[0];
+ if(!file){status.textContent="Please select the product ZIP file first.";return;}
+ if(!window.JSZip){status.textContent="ZIP reader could not load. Refresh and try again.";return;}
+ button.disabled=true;let added=0,skipped=0,failed=0;
  try{
   const {data:sessionData,error:sessionError}=await db.auth.getSession();
-  if(sessionError||!sessionData.session) throw new Error("Admin session expired. Please log in again.");
-  status.textContent="Reading ZIP file…";
+  if(sessionError||!sessionData.session)throw new Error("Admin session expired. Please log in again.");
+  status.textContent="Checking ZIP and product-to-image matches…";
   const zip=await JSZip.loadAsync(file);
   const csvEntry=Object.values(zip.files).find(entry=>!entry.dir&&entry.name.split("/").pop().toLowerCase()==="product_import.csv");
-  if(!csvEntry) throw new Error("product_import.csv was not found inside the ZIP.");
+  if(!csvEntry)throw new Error("product_import.csv was not found inside the ZIP.");
   const rows=parseImportCSV(await csvEntry.async("string"));
-  if(!rows.length) throw new Error("The product CSV is empty.");
+  if(!rows.length)throw new Error("The product CSV is empty.");
   const {data:existing,error:existingError}=await db.from("products").select("name,brand");
-  if(existingError) throw existingError;
-  const known=new Set((existing||[]).map(p=>(String(p.name||"").trim().toLowerCase()+"|"+String(p.brand||"").trim().toLowerCase())));
+  if(existingError)throw existingError;
+  const known=new Set((existing||[]).map(p=>String(p.name||"").trim().toLowerCase()+"|"+String(p.brand||"").trim().toLowerCase()));
+  const prepared=[],issues=[],seen=new Set();
   for(let i=0;i<rows.length;i++){
-   const row=rows[i];
-   const name=importColumn(row,["name","product_name","title"]);
-   const brand=importColumn(row,["brand"])||"HABLO";
+   const row=rows[i],name=importColumn(row,["name","product_name","title"]),brand=importColumn(row,["brand"])||"HABLO";
    const imageName=importColumn(row,["image_filename","image","filename","photo"]);
-   const description=importColumn(row,["description"]);
-   const category=importColumn(row,["category"])||"Hardware";
-   if(!name||!imageName){failed++;status.textContent="Skipped invalid CSV row "+(i+1)+": product name or image filename missing. Continuing…";continue;}
-   const key=name.trim().toLowerCase()+"|"+brand.trim().toLowerCase();
-   if(known.has(key)){skipped++;status.textContent="Checking "+(i+1)+"/"+rows.length+" · skipped duplicate "+name;continue;}
+   if(!name||!imageName){issues.push("CSV row "+(i+2)+": product name or image_filename is missing.");continue;}
+   const key=name.toLowerCase()+"|"+brand.toLowerCase();
+   if(seen.has(key)){issues.push("CSV row "+(i+2)+": duplicate product name/brand — "+name);continue;}
+   seen.add(key);
+   let imageEntry;
+   try{imageEntry=findZipImage(zip,imageName);}catch(e){issues.push("CSV row "+(i+2)+" ("+name+"): "+e.message);continue;}
+   if(!imageEntry){issues.push("CSV row "+(i+2)+" ("+name+"): image not found — "+imageName);continue;}
+   if(known.has(key)){skipped++;continue;}
+   prepared.push({row,name,brand,imageName,imageEntry});
+  }
+  if(issues.length)throw new Error("ZIP validation failed. No products were imported. Fix these CSV/image mapping issues:\\n"+issues.slice(0,12).join("\\n")+(issues.length>12?"\\n…and "+(issues.length-12)+" more.":""));
+  const sample=prepared.slice(0,8).map(p=>"• "+p.name+"  ←  "+p.imageName).join("\\n");
+  const confirmText="ZIP mapping checked: "+prepared.length+" new products ready; "+skipped+" existing products will be skipped.\\n\\n"+(sample||"No new products to add.")+"\\n\\nContinue? Existing products and their manually changed photos will NOT be modified.";
+  if(!confirm(confirmText)){status.textContent="Import cancelled. No products were changed.";return;}
+  for(let i=0;i<prepared.length;i++){
+   const {row,name,brand,imageName,imageEntry}=prepared[i];
    try{
-    const imageEntry=Object.values(zip.files).find(entry=>!entry.dir&&(entry.name===imageName||entry.name.endsWith("/"+imageName)||entry.name.split("/").pop()===imageName));
-    if(!imageEntry) throw new Error("Image not found: "+imageName);
+    status.textContent="Uploading "+(i+1)+"/"+prepared.length+" · "+name;
     const originalBlob=await imageEntry.async("blob");
     const sourceFile=new File([originalBlob],imageName,{type:originalBlob.type||"image/jpeg"});
     const imageBlob=await prepareUploadImage(sourceFile);
     const filePath="catalogue-"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
     const upload=await db.storage.from("product-images").upload(filePath,imageBlob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
-    if(upload.error) throw upload.error;
+    if(upload.error)throw upload.error;
     const {data:publicData}=db.storage.from("product-images").getPublicUrl(filePath);
-    const priceValue=Number(importColumn(row,["price"])||0);
-    const discountValue=Number(importColumn(row,["discount_percent","discount"])||0);
-    const item={name,brand,category,description,price:Number.isFinite(priceValue)?priceValue:0,discount_percent:Number.isFinite(discountValue)?discountValue:0,photo_url:publicData.publicUrl,stock_status:importColumn(row,["stock_status"])||"in_stock"};
-    const inserted=await db.from("products").insert(item);
-    if(inserted.error){
-     await db.storage.from("product-images").remove([filePath]);
-     throw inserted.error;
-    }
-    known.add(key);added++;
-   }catch(itemError){failed++;status.textContent="Importing "+(i+1)+"/"+rows.length+" · "+name+" failed: "+(itemError.message||"Unknown error");}
-   status.textContent="Importing "+(i+1)+"/"+rows.length+" · Added "+added+", duplicates skipped "+skipped+", failed "+failed;
+    const priceValue=Number(importColumn(row,["price"])||0),discountValue=Number(importColumn(row,["discount_percent","discount"])||0);
+    const inserted=await db.from("products").insert({name,brand,category:importColumn(row,["category"])||"Hardware",description:importColumn(row,["description"]),price:Number.isFinite(priceValue)?priceValue:0,discount_percent:Number.isFinite(discountValue)?discountValue:0,photo_url:publicData.publicUrl,stock_status:importColumn(row,["stock_status"])||"in_stock"});
+    if(inserted.error){await db.storage.from("product-images").remove([filePath]);throw inserted.error;}
+    added++;
+   }catch(itemError){failed++;status.textContent="Failed "+name+": "+(itemError.message||"Unknown error");}
   }
   await loadProducts();
-  status.textContent="Import finished. Added: "+added+" · Duplicates skipped: "+skipped+" · Failed: "+failed+".";
+  status.textContent="ZIP import finished. Added: "+added+" · Existing products safely skipped: "+skipped+" · Failed: "+failed+". Existing product photos were not changed.";
  }catch(error){status.textContent="Import stopped: "+(error.message||"Unknown error");}
  finally{button.disabled=false;}
 });
-
 
 // Direct PDF catalogue import: supports up to 100 pages/products.
 const pdfKnownProductNames = {

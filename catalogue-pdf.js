@@ -129,6 +129,9 @@ async function fetchCatalogueProducts(db, fields = "*") {
   if (!viewer || !download || !open) return;
   const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
   const { data } = db.storage.from("product-images").getPublicUrl("catalogues/company-catalogue.pdf");
+  const titleUrl = db.storage.from("product-images").getPublicUrl("catalogues/company-catalogue-title.txt").data.publicUrl;
+  const titleElement = document.getElementById("company-catalogue-title");
+  fetch(titleUrl, { cache: "no-store" }).then(response => response.ok ? response.text() : "").then(title => { if (title.trim() && titleElement) { titleElement.textContent = title.trim().slice(0, 100); document.title = title.trim().slice(0, 100) + " | Abbas Hardware"; } }).catch(() => {});
   const url = data.publicUrl;
   fetch(url, { method: "HEAD", cache: "no-store" }).then(response => {
     if (!response.ok) return;

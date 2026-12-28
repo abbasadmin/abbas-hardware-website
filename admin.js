@@ -751,8 +751,8 @@ function detectPartyCompany(text, filename) {
 function makePartyDescription(text) {
  const lines = String(text || "").split(/[\r\n]+/).map(s => s.replace(/\s+/g," ").trim())
   .filter(s => s.length >= 18 && s.length <= 220)
-  .filter(s => !/^(page\\s+\\d+|www\\.|https?:|copyright|all rights reserved|contents)$/i.test(s))
-  .filter(s => !/^\\d+[\\s./-]*$/.test(s));
+  .filter(s => !/^(page\s+\d+|www\.|https?:|copyright|all rights reserved|contents)$/i.test(s))
+  .filter(s => !/^\d+[\s./-]*$/.test(s));
  const unique = [...new Set(lines)];
  return unique.slice(0,7).join(" ").slice(0,1100);
 }
@@ -769,7 +769,7 @@ async function detectPartyPdfDetails(file) {
   for (let pageNo=1; pageNo<=pagesToRead; pageNo++) {
    const page = await pdf.getPage(pageNo);
    const content = await page.getTextContent();
-   collected += "\\n" + content.items.map(item=>String(item.str||"")).join("\n");
+   collected += "\n" + content.items.map(item=>String(item.str||"")).join("\n");
   }
   if (sequence !== partyPdfDetectionSequence) return;
   if (collected.trim().length < 30 && window.Tesseract && pdf.numPages) {
@@ -780,7 +780,7 @@ async function detectPartyPdfDetails(file) {
    canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
    await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
    const ocr = await Tesseract.recognize(canvas, "eng");
-   collected += "\\n" + String(ocr.data && ocr.data.text || "");
+   collected += "\n" + String(ocr.data && ocr.data.text || "");
    canvas.width = 0; canvas.height = 0;
   }
   if (sequence !== partyPdfDetectionSequence) return;

@@ -378,6 +378,23 @@ $("apply-category").addEventListener("click",async()=>{
  finally{button.disabled=false;}
 });
 
+function suggestProductDescription(name) {
+ const key=String(name||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const descriptions=[
+  [/sofa leg 4a|sofa leg/, "Durable black sofa leg designed to provide stable support for upholstered furniture. Available in 130 mm and 150 mm heights, with a stated load capacity of up to 500 kg per piece."],
+  [/pole shelving system|pole shelving/, "Aluminium section for a pole shelving system with an in-built Luminor 15 lighting channel. Designed to combine open storage with integrated LED illumination. A 5 mm LED strip is recommended and is purchased separately."],
+  [/e fix housing 18|e fix housing/, "Strong, cost-effective fitting housing for 18 mm thick boards. Designed for high torsional rigidity and resistance to cracking. Available in White, Black and Beige finishes."],
+  [/sensor adaptor cord|sensor adapter cord/, "Adaptor cord for connecting sensors to Series 2 and Series 3 power supplies, enabling centralised control of connected lights. Supplied in a black finish."],
+  [/pro motion drawer system|pro motion.*drawer|drawer system s3/, "Pro-Motion S3 drawer system in an oak finish, designed for organised kitchen storage. The shown configuration includes drawer heights of 90 mm, 122 mm and 172 mm."],
+  [/table bracket recessed|recessed table bracket/, "Recessed table bracket designed for fold-away tables. Features a release latch for folding and is suitable for tabletops at least 25 mm thick. Available in Anthracite and White Matt finishes. Tabletop is not included."],
+  [/6 module electric box|electric box.*edge mount|edge mount electric box/, "Edge-mount 6-module electric box for desks and workstations. Includes two universal 6A power sockets, one USB-C charger and one USB-A charger. Supplied with a 2-metre power cord and plug."],
+  [/heavy duty cabinet support|cabinet support/, "Heavy-duty support bracket designed to secure floating cabinets and provide reliable strength. Rated for a maximum load of 200 kg per set and supplied in a black finish."],
+  [/aluminium profile|aluminium section/, "Aluminium profile section for furniture and interior fitting applications. Please contact Abbas Hardware to confirm the required profile size, finish and compatibility."]
+ ];
+ const match=descriptions.find(([pattern])=>pattern.test(key));
+ return match?match[1]:"";
+}
+
 function clearDescriptionHelper() {
  ["desc-size","desc-material","desc-usage"].forEach(id=>$(id).value="");
  $("draft-message").textContent="";
@@ -388,10 +405,11 @@ $("draft-description").addEventListener("click",()=>{
  if(!name){message.textContent="Enter a product name first.";return;}
  if(description.value.trim()&&!confirm("Replace the current description with a new draft?"))return;
  const size=$("desc-size").value.trim(), material=$("desc-material").value.trim(), usage=$("desc-usage").value.trim();
- const intro=name+(brand?" by "+brand:"")+(category?" is part of our "+category+" range.":" is listed in our Abbas Hardware catalogue.");
+ const suggested=suggestProductDescription(name);
+ const intro=suggested || (name+(brand?" by "+brand:"")+(category?" is part of our "+category+" range.":" is listed in our Abbas Hardware catalogue."));
  const specs=[size?"Size: "+size+".":"",material?"Material: "+material+".":"",usage?"Suitable for: "+usage+".":""].filter(Boolean);
  description.value=[intro,...specs].join(" ").slice(0,3000);
- message.textContent="Draft ready. Review and edit it before saving the product.";
+ message.textContent="Product description drafted. Review the details and edit before saving.";
 });
 
 
@@ -468,7 +486,7 @@ $("bulk-import-btn").addEventListener("click",async()=>{
      extractedDescription=String(ocr.data&&ocr.data.text||"").replace(/\\s+/g," ").trim().slice(0,3000);
     }catch(ocrError){console.warn("Image text extraction failed:",ocrError);}
    }
-   records.push({entry,blob,preview:dataUrl,name:"",brand:defaultBrand,description:extractedDescription,removed:false,filename:entry.name.split("/").pop(),suggestion:base});
+   records.push({entry,blob,preview:dataUrl,name:"",brand:defaultBrand,description:suggestProductDescription(base),removed:false,filename:entry.name.split("/").pop(),suggestion:base});
   }
   overlay=document.createElement("div");
   overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);overflow:auto;padding:24px;display:flex;justify-content:center;align-items:flex-start";
@@ -483,13 +501,13 @@ $("bulk-import-btn").addEventListener("click",async()=>{
    const filename=document.createElement("div");filename.textContent=record.filename;filename.style.cssText="font-size:12px;color:#666;margin:6px 0;overflow-wrap:anywhere";
    const nameLabel=document.createElement("label");nameLabel.textContent="Product title";nameLabel.style.cssText="display:block;font-size:13px;margin:8px 0 3px";
    const nameInput=document.createElement("input");nameInput.type="text";nameInput.placeholder="Enter product name";nameInput.value=record.suggestion;nameInput.style.cssText="width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:5px";
-   nameInput.addEventListener("input",()=>record.name=nameInput.value.trim());record.name=record.suggestion;
+   nameInput.addEventListener("input",()=>{record.name=nameInput.value.trim();const suggested=suggestProductDescription(record.name);if(suggested&&!record.descriptionEdited){record.description=suggested;descInput.value=suggested;}});record.name=record.suggestion;
    const brandLabel=document.createElement("label");brandLabel.textContent="Brand";brandLabel.style.cssText="display:block;font-size:13px;margin:8px 0 3px";
    const brandInput=document.createElement("input");brandInput.type="text";brandInput.placeholder="Enter brand name";brandInput.value=record.brand;brandInput.style.cssText="width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:5px";
    brandInput.addEventListener("input",()=>record.brand=brandInput.value.trim());
-   const descLabel=document.createElement("label");descLabel.textContent="Description (text read from image)";descLabel.style.cssText="display:block;font-size:13px;margin:8px 0 3px";
-   const descInput=document.createElement("textarea");descInput.rows=4;descInput.maxLength=3000;descInput.placeholder="OCR text from image will appear here; edit before importing";descInput.value=record.description;descInput.style.cssText="width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:5px;resize:vertical";
-   descInput.addEventListener("input",()=>record.description=descInput.value.trim());
+   const descLabel=document.createElement("label");descLabel.textContent="Product description";descLabel.style.cssText="display:block;font-size:13px;margin:8px 0 3px";
+   const descInput=document.createElement("textarea");descInput.rows=4;descInput.maxLength=3000;descInput.placeholder="A product-specific description will appear here when available. Review and edit before importing.";descInput.value=record.description;descInput.style.cssText="width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:5px;resize:vertical";
+   descInput.addEventListener("input",()=>{record.description=descInput.value.trim();record.descriptionEdited=true;});
    const removeLabel=document.createElement("label");removeLabel.style.cssText="display:flex;align-items:center;gap:7px;margin-top:10px;font-size:13px";
    const removeInput=document.createElement("input");removeInput.type="checkbox";removeInput.style.width="auto";removeInput.checked=false;
    removeInput.addEventListener("change",()=>{record.removed=removeInput.checked;card.style.opacity=record.removed?".45":"1";img.style.filter=record.removed?"grayscale(1)":"";});
@@ -539,10 +557,19 @@ $("bulk-import-btn").addEventListener("click",async()=>{
 
 // Direct PDF catalogue import: supports up to 100 pages/products.
 function pdfPageProductDetails(textContent,pageNo){
- const lines=textContent.items.map(item=>String(item.str||"").trim()).filter(Boolean);
- const clean=lines.filter(line=>!/^www\\.|^page \\d+|^catalogue$/i.test(line));
+ const lines=textContent.items.map(item=>String(item.str||"").replace(/\\s+/g," ").trim()).filter(Boolean);
+ const clean=lines.filter(line=>
+  !/^www\\.|^https?:|^page \\d+|^catalogue$/i.test(line) &&
+  !/^(?:code|sku|item code|mrp|price|rs\\.?|₹)\\s*[:#-]?/i.test(line) &&
+  !/^[A-Z0-9-]{3,18}$/.test(line) &&
+  !/^\\d+(?:[.,]\\d+)?(?:mm|cm|kg|pcs|pc|set|ltr|litre)?$/i.test(line)
+ );
  const name=clean.find(line=>line.length>=4&&line.length<=90&&!/^\\d+[.)]?$/.test(line)) || ("Catalogue Product - Page "+pageNo);
- const description=(clean.join(" ").replace(/\\s+/g," ").slice(0,2500) || name+" . Refer to catalogue page "+pageNo+" for product specifications and finish.");
+ const suggested=suggestProductDescription(name);
+ const useful=clean.filter(line=>line!==name&&line.length>=24&&/[a-z]{3,}/i.test(line)&&!/^available now$/i.test(line));
+ const description=suggested || (useful.length
+  ? name+". "+useful.slice(0,5).join(" ").replace(/\\s+/g," ").slice(0,1200)
+  : "Please contact Abbas Hardware for product specifications, available sizes and finishes.");
  return {name,description};
 }
 $("bulk-pdf-import-btn").addEventListener("click", async () => {

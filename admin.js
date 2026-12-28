@@ -67,12 +67,95 @@ $("photo").insertAdjacentElement("afterend", imageLabel);
 imageLabel.insertAdjacentElement("afterend", picker);
 picker.insertAdjacentElement("afterend", preview);
 
+let aiDescriptionSequence = 0;
+let aiDescriptionTimer = null;
+let lastAiDescription = "";
+
+const aiStatus = document.createElement("p");
+aiStatus.id = "ai-description-status";
+aiStatus.setAttribute("role", "status");
+aiStatus.setAttribute("aria-live", "polite");
+aiStatus.style.margin = "8px 0";
+aiStatus.style.fontSize = "13px";
+aiStatus.style.color = "#64748b";
+
+const aiButton = document.createElement("button");
+aiButton.type = "button";
+aiButton.className = "secondary";
+aiButton.textContent = "Regenerate AI description";
+aiButton.style.margin = "4px 0 12px";
+aiButton.addEventListener("click", () => generateAiDescription());
+
+preview.insertAdjacentElement("afterend", aiStatus);
+aiStatus.insertAdjacentElement("afterend", aiButton);
+
 picker.addEventListener("change", () => {
  selectedImage = picker.files[0] || null;
+ aiDescriptionSequence++;
+ lastAiDescription = "";
  if (selectedImage) {
+  if (preview.src.startsWith("blob:")) URL.revokeObjectURL(preview.src);
   preview.src = URL.createObjectURL(selectedImage);
   preview.style.display = "block";
+  void generateAiDescription();
+ } else {
+  preview.style.display = "none";
+  aiStatus.textContent = "";
  }
+});
+
+async function generateAiDescription() {
+ if (!selectedImage || !db) return;
+ const sequence = ++aiDescriptionSequence;
+ aiButton.disabled = true;
+ aiStatus.textContent = "AI is checking the product image and writing a description…";
+ try {
+  const { data, error } = await db.auth.getSession();
+  const accessToken = data && data.session && data.session.access_token;
+  if (error || !accessToken) throw new Error("Please sign in again to generate a description.");
+
+  const imageBlob = await prepareUploadImage(selectedImage);
+  const imageDataUrl = await new Promise((resolve, reject) => {
+   const reader = new FileReader();
+   reader.onload = () => resolve(String(reader.result || ""));
+   reader.onerror = () => reject(new Error("Could not read the selected product image."));
+   reader.readAsDataURL(imageBlob);
+  });
+
+  const response = await fetch("/api/describe-product", {
+   method: "POST",
+   headers: { "Content-Type": "application/json", Authorization: "Bearer " + accessToken },
+   body: JSON.stringify({
+    imageDataUrl,
+    name: $("name").value.trim(),
+    brand: $("brand").value.trim(),
+    category: $("category").value.trim()
+   })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "Could not generate the description.");
+  if (sequence !== aiDescriptionSequence) return;
+
+  const description = String(result.description || "").trim();
+  if (!description) throw new Error("AI did not return a description. Please try again.");
+  $("description").value = description;
+  lastAiDescription = description;
+  aiStatus.textContent = "AI description ready. Review it and edit anything before saving.";
+ } catch (error) {
+  if (sequence === aiDescriptionSequence) aiStatus.textContent = error.message || "AI description failed. You can enter a description manually.";
+ } finally {
+  if (sequence === aiDescriptionSequence) aiButton.disabled = false;
+ }
+}
+
+["name", "brand", "category"].forEach(id => {
+ $(id).addEventListener("input", () => {
+  if (!selectedImage) return;
+  const currentDescription = $("description").value.trim();
+  if (currentDescription && currentDescription !== lastAiDescription) return;
+  clearTimeout(aiDescriptionTimer);
+  aiDescriptionTimer = setTimeout(() => void generateAiDescription(), 900);
+ });
 });
 
 // Login
@@ -241,7 +324,12 @@ function clearForm() {
  $("product-form").reset();
  $("product-id").value = "";
  clearDescriptionHelper();
+ aiDescriptionSequence++;
+ lastAiDescription = "";
+ aiStatus.textContent = "";
+ aiButton.disabled = false;
  selectedImage = null;
+ if (preview.src.startsWith("blob:")) URL.revokeObjectURL(preview.src);
  preview.style.display = "none";
  preview.removeAttribute("src");
 }

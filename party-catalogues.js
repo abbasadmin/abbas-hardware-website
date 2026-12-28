@@ -1,0 +1,53 @@
+(() => {
+  const status = document.getElementById("party-catalogue-status");
+  const list = document.getElementById("party-catalogue-list");
+  if (!status || !list || !window.supabase || !window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) return;
+  const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+  const bucket = db.storage.from("product-images");
+  const safeName = name => name.replace(/^\\d+-/, "").replace(/\\.pdf$/i, "").replace(/[-_]+/g, " ").replace(/\\b\\w/g, c => c.toUpperCase());
+  async function load() {
+    try {
+      const { data, error } = await bucket.list("catalogues/parties", {
+        limit: 100, sortBy: { column: "created_at", order: "desc" }
+      });
+      if (error) throw error;
+      const files = (data || []).filter(file => file.name && file.name.toLowerCase().endsWith(".pdf"));
+      list.replaceChildren();
+      if (!files.length) {
+        status.textContent = "Company catalogues will appear here when available.";
+        return;
+      }
+      status.hidden = true;
+      for (const file of files) {
+        const path = "catalogues/parties/" + file.name;
+        const { data: urlData } = bucket.getPublicUrl(path);
+        const card = document.createElement("article");
+        card.className = "party-catalogue-card";
+        const heading = document.createElement("h3");
+        heading.textContent = safeName(file.name);
+        const actions = document.createElement("div");
+        actions.className = "party-catalogue-actions";
+        const view = document.createElement("a");
+        view.href = urlData.publicUrl;
+        view.target = "_blank";
+        view.rel = "noopener";
+        view.textContent = "View PDF";
+        view.className = "cta";
+        const download = document.createElement("a");
+        download.href = urlData.publicUrl;
+        download.target = "_blank";
+        download.rel = "noopener";
+        download.download = file.name;
+        download.textContent = "Download";
+        download.className = "secondary";
+        actions.append(view, download);
+        card.append(heading, actions);
+        list.append(card);
+      }
+    } catch (error) {
+      status.textContent = "Could not load company catalogues. Please refresh and try again.";
+      console.error("Party catalogue loading failed:", error);
+    }
+  }
+  load();
+})();

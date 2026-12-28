@@ -460,7 +460,15 @@ $("bulk-import-btn").addEventListener("click",async()=>{
    const blob=await entry.async("blob");
    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
    const base=entry.name.split("/").pop().replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").replace(/\s+/g," ").trim();
-   records.push({entry,blob,preview:dataUrl,name:"",brand:defaultBrand,filename:entry.name.split("/").pop(),suggestion:base});
+   let extractedDescription="";
+   if(window.Tesseract){
+    try{
+     status.textContent="Reading image text "+(records.length+1)+"/"+imageEntries.length+"…";
+     const ocr=await Tesseract.recognize(dataUrl,"eng");
+     extractedDescription=String(ocr.data&&ocr.data.text||"").replace(/\\s+/g," ").trim().slice(0,3000);
+    }catch(ocrError){console.warn("Image text extraction failed:",ocrError);}
+   }
+   records.push({entry,blob,preview:dataUrl,name:"",brand:defaultBrand,description:extractedDescription,removed:false,filename:entry.name.split("/").pop(),suggestion:base});
   }
   overlay=document.createElement("div");
   overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);overflow:auto;padding:24px;display:flex;justify-content:center;align-items:flex-start";
@@ -479,7 +487,14 @@ $("bulk-import-btn").addEventListener("click",async()=>{
    const brandLabel=document.createElement("label");brandLabel.textContent="Brand";brandLabel.style.cssText="display:block;font-size:13px;margin:8px 0 3px";
    const brandInput=document.createElement("input");brandInput.type="text";brandInput.placeholder="Enter brand name";brandInput.value=record.brand;brandInput.style.cssText="width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:5px";
    brandInput.addEventListener("input",()=>record.brand=brandInput.value.trim());
-   card.append(img,filename,nameLabel,nameInput,brandLabel,brandInput);grid.appendChild(card);
+   const descLabel=document.createElement("label");descLabel.textContent="Description (text read from image)";descLabel.style.cssText="display:block;font-size:13px;margin:8px 0 3px";
+   const descInput=document.createElement("textarea");descInput.rows=4;descInput.maxLength=3000;descInput.placeholder="OCR text from image will appear here; edit before importing";descInput.value=record.description;descInput.style.cssText="width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:5px;resize:vertical";
+   descInput.addEventListener("input",()=>record.description=descInput.value.trim());
+   const removeLabel=document.createElement("label");removeLabel.style.cssText="display:flex;align-items:center;gap:7px;margin-top:10px;font-size:13px";
+   const removeInput=document.createElement("input");removeInput.type="checkbox";removeInput.style.width="auto";removeInput.checked=false;
+   removeInput.addEventListener("change",()=>{record.removed=removeInput.checked;card.style.opacity=record.removed?".45":"1";img.style.filter=record.removed?"grayscale(1)":"";});
+   removeLabel.append(removeInput,document.createTextNode("Remove this image from import"));
+   card.append(img,filename,nameLabel,nameInput,brandLabel,brandInput,descLabel,descInput,removeLabel);grid.appendChild(card);
   });
   panel.appendChild(grid);
   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap";
@@ -489,31 +504,34 @@ $("bulk-import-btn").addEventListener("click",async()=>{
   const closePreview=()=>{if(overlay&&overlay.parentNode)overlay.parentNode.removeChild(overlay);};
   cancel.addEventListener("click",()=>{closePreview();status.textContent="Import cancelled. No products were changed.";});
   submit.addEventListener("click",async()=>{
-   const missing=records.filter(r=>!r.name||!r.brand);
-   if(missing.length){alert("Please enter Product Name and Brand for every image.");return;}
-   const seen=new Set();for(const r of records){const key=r.name.toLowerCase()+"|"+r.brand.toLowerCase();if(seen.has(key)){alert("Duplicate product title and brand: "+r.name);return;}seen.add(key);}
+   const activeRecords=records.filter(r=>!r.removed);
+   if(!activeRecords.length){alert("All images are marked for removal. Keep at least one image to import.");return;}
+   const missing=activeRecords.filter(r=>!r.name||!r.brand);
+   if(missing.length){alert("Please enter Product Name and Brand for every image kept for import.");return;}
+   const seen=new Set();for(const r of activeRecords){const key=r.name.toLowerCase()+"|"+r.brand.toLowerCase();if(seen.has(key)){alert("Duplicate product title and brand: "+r.name);return;}seen.add(key);}
    submit.disabled=true;cancel.disabled=true;
    let added=0,skipped=0,failed=0;
+   const removed=records.length-activeRecords.length;
    closePreview();
-   for(let i=0;i<records.length;i++){
-    const r=records[i],key=r.name.toLowerCase()+"|"+r.brand.toLowerCase();
+   for(let i=0;i<activeRecords.length;i++){
+    const r=activeRecords[i],key=r.name.toLowerCase()+"|"+r.brand.toLowerCase();
     if(existingKeys.has(key)){skipped++;continue;}
     let filePath=null;
     try{
-     status.textContent="Uploading "+(i+1)+"/"+records.length+" · "+r.name;
+     status.textContent="Uploading "+(i+1)+"/"+activeRecords.length+" · "+r.name;
      const sourceFile=new File([r.blob],r.filename,{type:r.blob.type||"image/jpeg"});
      const imageBlob=await prepareUploadImage(sourceFile);
      filePath="catalogue-"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
      const upload=await db.storage.from("product-images").upload(filePath,imageBlob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
      if(upload.error)throw upload.error;
      const {data:publicData}=db.storage.from("product-images").getPublicUrl(filePath);
-     const inserted=await db.from("products").insert({name:r.name,brand:r.brand,category:"Hardware",description:"",price:0,discount_percent:0,photo_url:publicData.publicUrl,stock_status:"in_stock"});
+     const inserted=await db.from("products").insert({name:r.name,brand:r.brand,category:"Hardware",description:r.description||"",price:0,discount_percent:0,photo_url:publicData.publicUrl,stock_status:"in_stock"});
      if(inserted.error){await db.storage.from("product-images").remove([filePath]);throw inserted.error;}
      existingKeys.add(key);added++;
     }catch(e){failed++;status.textContent="Failed "+r.name+": "+(e.message||"Unknown error");}
    }
    await loadProducts();
-   status.textContent="ZIP import finished. Added: "+added+" · Existing products skipped: "+skipped+" · Failed: "+failed+".";
+   status.textContent="ZIP import finished. Added: "+added+" · Existing products skipped: "+skipped+" · Images removed: "+removed+" · Failed: "+failed+".";
   });
  }catch(error){if(overlay&&overlay.parentNode)overlay.parentNode.removeChild(overlay);status.textContent="Import stopped: "+(error.message||"Unknown error");}
  finally{button.disabled=false;}

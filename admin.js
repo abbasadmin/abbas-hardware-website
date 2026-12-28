@@ -24,15 +24,6 @@ async function openAdminDashboard() {
  }
 }
 
-if (db) {
- db.auth.onAuthStateChange((_event, session) => {
-  if (session) void openAdminDashboard();
- });
- db.auth.getSession().then(({ data, error }) => {
-  if (!error && data && data.session) void openAdminDashboard();
- }).catch(() => {});
-}
-
 if (valid && window.supabase && typeof window.supabase.createClient === "function") {
  db = window.supabase.createClient(
   window.SUPABASE_URL,
@@ -43,6 +34,16 @@ if (valid && window.supabase && typeof window.supabase.createClient === "functio
 } else {
  $("login-msg").textContent = "Login service did not load. Refresh this page and try again.";
 }
+
+// Register session handlers only after the Supabase client is initialized.
+db.auth.onAuthStateChange((_event, session) => {
+ if (session) void openAdminDashboard();
+});
+db.auth.getSession().then(({ data, error }) => {
+ if (!error && data && data.session) void openAdminDashboard();
+}).catch(error => {
+ $("login-msg").textContent = "Could not check admin session: " + (error.message || "Please refresh.");
+});
 
 // Image picker
 const picker = document.createElement("input");

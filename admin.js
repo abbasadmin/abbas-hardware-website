@@ -737,6 +737,7 @@ $("bulk-pdf-import-btn").addEventListener("click", async () => {
 const companyCatalogueInput = document.getElementById("company-catalogue-file");
 const companyCatalogueUploadButton = document.getElementById("upload-company-catalogue");
 const companyCatalogueUploadStatus = document.getElementById("company-catalogue-upload-status");
+const companyCatalogueTitleInput = document.getElementById("company-catalogue-title");
 if (companyCatalogueInput && companyCatalogueUploadButton && companyCatalogueUploadStatus) {
  companyCatalogueUploadButton.addEventListener("click", async () => {
   const file = companyCatalogueInput.files && companyCatalogueInput.files[0];
@@ -757,6 +758,8 @@ if (companyCatalogueInput && companyCatalogueUploadButton && companyCatalogueUpl
   try {
    const { data: sessionData, error: sessionError } = await db.auth.getSession();
    if (sessionError || !sessionData || !sessionData.session) throw new Error("Admin session expired. Please sign in again.");
+   const title = (companyCatalogueTitleInput?.value || "").trim();
+   if (!title) throw new Error("Please enter a catalogue title.");
    const path = "catalogues/company-catalogue.pdf";
    const { error } = await db.storage.from("product-images").upload(path, file, {
     contentType: "application/pdf",
@@ -764,7 +767,10 @@ if (companyCatalogueInput && companyCatalogueUploadButton && companyCatalogueUpl
     upsert: true
    });
    if (error) throw error;
-   companyCatalogueUploadStatus.textContent = "Upload complete. The website catalogue is now updated.";
+   const titleBlob = new Blob([title], { type: "text/plain;charset=utf-8" });
+   const titleUpload = await db.storage.from("product-images").upload("catalogues/company-catalogue-title.txt", titleBlob, { contentType: "text/plain; charset=utf-8", cacheControl: "3600", upsert: true });
+   if (titleUpload.error) throw titleUpload.error;
+   companyCatalogueUploadStatus.textContent = "Upload complete. The catalogue and title are now updated.";
    companyCatalogueInput.value = "";
   } catch (error) {
    companyCatalogueUploadStatus.textContent = "Upload failed: " + (error.message || "Please try again.");

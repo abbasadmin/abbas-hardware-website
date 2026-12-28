@@ -11,6 +11,9 @@
 <p class="muted">Store 15+ supplier / company party catalogue PDFs separately. View, download or delete each PDF whenever needed.</p>
 <label for="party-catalogue-name">Company / Party name</label>
 <input id="party-catalogue-name" type="text" maxlength="100" placeholder="e.g. OZONE, HAFELE">
+<label for="party-catalogue-description">Catalogue description (auto-filled from PDF)</label>
+<textarea id="party-catalogue-description" rows="4" maxlength="1200" placeholder="PDF-ல் உள்ள catalogue விவரங்கள் இங்கே தானாக வரும். தேவையெனில் திருத்தலாம்."></textarea>
+<p class="muted" id="party-catalogue-detect-status" role="status">PDF select செய்ததும் Company Name மற்றும் Description தானாக நிரப்பப்படும்.</p>
 <label for="party-catalogue-file">Select PDF</label>
 <input id="party-catalogue-file" type="file" accept="application/pdf,.pdf">
 <button type="button" id="upload-party-catalogue" style="margin-top:12px">Save Catalogue PDF</button>

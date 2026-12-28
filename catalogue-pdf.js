@@ -122,18 +122,21 @@ async function fetchCatalogueProducts(db, fields = "*") {
     window.SUPABASE_ANON_KEY && !window.SUPABASE_ANON_KEY.includes("PASTE_");
   if (!configured || !window.supabase) return;
   const section = document.getElementById("company-catalogue");
+  const status = document.getElementById("company-catalogue-status");
   const viewer = document.getElementById("company-catalogue-viewer");
   const download = document.getElementById("company-catalogue-download");
   const open = document.getElementById("company-catalogue-open");
-  if (!section || !viewer || !download || !open) return;
+  if (!viewer || !download || !open) return;
   const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
   const { data } = db.storage.from("product-images").getPublicUrl("catalogues/company-catalogue.pdf");
   const url = data.publicUrl;
   fetch(url, { method: "HEAD", cache: "no-store" }).then(response => {
     if (!response.ok) return;
-    section.hidden = false;
+    if (section) section.hidden = false;
+    viewer.hidden = false;
+    if (status) status.hidden = true;
     viewer.src = url + "#view=FitH";
     download.href = url;
     open.href = url;
-  }).catch(() => {});
+  }).catch(() => { if (status) status.textContent = "Could not load the catalogue. Please try again later."; });
 })();

@@ -372,8 +372,8 @@ function parseImportCSV(input) {
    else field+=ch;
   }else if(ch==='"') quoted=true;
   else if(ch===","){row.push(field);field="";}
-  else if(ch==="\\n"||ch==="\\r"){
-   if(ch==="\\r"&&next==="\\n")i++;
+  else if(ch==="\n"||ch==="\r"){
+   if(ch==="\r"&&next==="\n")i++;
    row.push(field);field="";
    if(row.some(v=>v.trim()))rows.push(row);
    row=[];
@@ -381,7 +381,7 @@ function parseImportCSV(input) {
  }
  row.push(field); if(row.some(v=>v.trim()))rows.push(row);
  if(!rows.length)return [];
- const headers=rows.shift().map(v=>v.trim().toLowerCase().replace(/^\\uFEFF/,""));
+ const headers=rows.shift().map(v=>v.trim().toLowerCase().replace(/^\uFEFF/,""));
  return rows.map(values=>Object.fromEntries(headers.map((key,index)=>[key,(values[index]||"").trim()])));
 }
 

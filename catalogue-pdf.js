@@ -114,3 +114,26 @@ async function fetchCatalogueProducts(db, fields = "*") {
     if (result.data.length < 500) return { data, error: null };
   }
 }
+
+
+// Display the full company catalogue PDF uploaded from the admin panel.
+(() => {
+  const configured = window.SUPABASE_URL && !window.SUPABASE_URL.includes("PASTE_") &&
+    window.SUPABASE_ANON_KEY && !window.SUPABASE_ANON_KEY.includes("PASTE_");
+  if (!configured || !window.supabase) return;
+  const section = document.getElementById("company-catalogue");
+  const viewer = document.getElementById("company-catalogue-viewer");
+  const download = document.getElementById("company-catalogue-download");
+  const open = document.getElementById("company-catalogue-open");
+  if (!section || !viewer || !download || !open) return;
+  const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+  const { data } = db.storage.from("product-images").getPublicUrl("catalogues/company-catalogue.pdf");
+  const url = data.publicUrl;
+  fetch(url, { method: "HEAD", cache: "no-store" }).then(response => {
+    if (!response.ok) return;
+    section.hidden = false;
+    viewer.src = url + "#view=FitH";
+    download.href = url;
+    open.href = url;
+  }).catch(() => {});
+})();

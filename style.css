@@ -319,3 +319,46 @@ textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #
   .new-year-message{font-size:12px;padding:0 8px}
   .new-year-spark{right:13px;top:12px;font-size:18px}
 }
+
+
+/* Subtle 3D depth for the 2027 New Year greeting */
+.new-year-banner{
+  perspective:900px;
+  transform-style:preserve-3d;
+  border-color:rgba(244,211,143,.78);
+  box-shadow:0 22px 48px rgba(0,0,0,.34),0 7px 0 rgba(111,78,30,.42),inset 0 2px 0 rgba(255,255,255,.14),inset 0 -5px 14px rgba(0,0,0,.22);
+  animation:new-year-float 5s ease-in-out infinite;
+}
+.new-year-banner strong{
+  position:relative;z-index:1;
+  transform:translateZ(34px);
+  text-shadow:0 1px 0 #b58c49,0 2px 0 #9b7439,0 3px 0 #79592e,0 5px 0 rgba(0,0,0,.42),0 12px 22px rgba(0,0,0,.5);
+}
+.new-year-kicker,.new-year-message{position:relative;z-index:1;transform:translateZ(18px)}
+.new-year-spark{
+  transform:translateZ(48px) rotateY(-18deg);
+  text-shadow:0 3px 0 #9c763c,0 8px 18px rgba(242,213,141,.45);
+  animation:new-year-sparkle 3.2s ease-in-out infinite;
+}
+.new-year-banner:before,.new-year-banner:after{
+  text-shadow:0 2px 0 rgba(120,85,36,.8),0 0 15px rgba(238,204,130,.5);
+  transform:translateZ(22px);
+}
+@keyframes new-year-float{
+  0%,100%{transform:perspective(900px) rotateX(0deg) translateY(0)}
+  50%{transform:perspective(900px) rotateX(1.2deg) translateY(-4px)}
+}
+@keyframes new-year-sparkle{
+  0%,100%{opacity:.68;filter:drop-shadow(0 0 2px rgba(242,213,141,.3))}
+  50%{opacity:1;filter:drop-shadow(0 0 10px rgba(242,213,141,.9))}
+}
+@media(hover:hover) and (min-width:701px){
+  .new-year-banner{transition:transform .45s ease,box-shadow .45s ease}
+  .new-year-banner:hover{
+    transform:perspective(900px) rotateX(3deg) rotateY(-2deg) translateY(-5px);
+    box-shadow:0 30px 55px rgba(0,0,0,.4),0 9px 0 rgba(111,78,30,.42),inset 0 2px 0 rgba(255,255,255,.16);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .new-year-banner,.new-year-spark{animation:none!important;transition:none!important}
+}

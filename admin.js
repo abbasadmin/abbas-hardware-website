@@ -840,7 +840,7 @@ async function loadPartyCatalogues() {
    row.className = "adminrow";
    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap";
    const label = document.createElement("strong");
-   label.textContent = file.name.replace(/^\\d+-/, "").replace(/\\.pdf$/i, "").replace(/-/g, " ");
+   label.textContent = file.name.replace(/^\d+-/, "").replace(/\.pdf$/i, "").replace(/-/g, " ");
    const actions = document.createElement("div");
    actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
    const { data: urlData } = db.storage.from("product-images").getPublicUrl(path);
@@ -854,7 +854,7 @@ async function loadPartyCatalogues() {
    remove.addEventListener("click", async () => {
     if (!confirm("Delete this catalogue PDF? This cannot be undone.")) return;
     remove.disabled = true;
-    const deleted = await db.storage.from("product-images").remove([path, path.replace(/\\.pdf$/i, ".json")]);
+    const deleted = await db.storage.from("product-images").remove([path, path.replace(/\.pdf$/i, ".json")]);
     if (deleted.error) {
      partyStatus.textContent = "Delete failed: " + deleted.error.message;
      remove.disabled = false;
@@ -897,7 +897,7 @@ if (partyUploadButton) {
    });
    if (error) throw error;
    // Store the extracted company name and description beside the PDF as a small JSON sidecar.
-   const metadataPath = path.replace(/\\.pdf$/i, ".json");
+   const metadataPath = path.replace(/\.pdf$/i, ".json");
    const metadataBlob = new Blob([JSON.stringify({companyName:name, description, sourceFile:file.name, updatedAt:new Date().toISOString()})], {type:"application/json"});
    const metadataUpload = await db.storage.from("product-images").upload(metadataPath, metadataBlob, {
     contentType:"application/json", cacheControl:"3600", upsert:false

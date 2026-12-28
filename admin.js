@@ -446,3 +446,67 @@ $("bulk-import-btn").addEventListener("click", async () => {
  }catch(error){status.textContent="Import stopped: "+(error.message||"Unknown error");}
  finally{button.disabled=false;}
 });
+
+
+// Direct PDF catalogue import. Each mapped catalogue page is rendered as a product image.
+const pdfCatalogueProducts = [
+ [4,"Door Straightener"],[12,"Wooden Pantry Unit"],[13,"Wooden Wicker Basket"],
+ [14,"Auto Lid Dustbin – 14 Litre"],[17,"Concealed Door Closer"],
+ [18,"Thick Door 3D Soft Close Hinges"],[19,"Cylindrical Lock"],
+ [20,"PVC Rolling Shutter"],[21,"SS Short Arm Soft Close Hinges"],
+ [22,"Pull Out Trouser Rack"],[23,"Pelmet Arm Door Closer"],
+ [24,"Premium SS Soft Close Hinges"],[25,"Glass Universal Magic Corner"],
+ [26,"20 mm Black Soft-Close Hinge"],[29,"Wardrobe Slide Fitting"],
+ [32,"3D Soft Closing Hinges"],[33,"Slip On Soft Closing Hinges"],
+ [36,"Glass Bottle Pull Out"],[37,"Gola Profile"],[38,"S Corner Solution"],
+ [40,"PVD T Profile"]
+];
+$("bulk-pdf-import-btn").addEventListener("click", async () => {
+ const input=$("bulk-pdf"),status=$("bulk-pdf-import-status"),button=$("bulk-pdf-import-btn");
+ const file=input.files&&input.files[0];
+ if(!file){status.textContent="Please select the HABLO catalogue PDF first.";return;}
+ if(!window.pdfjsLib){status.textContent="PDF reader could not load. Refresh the page and try again.";return;}
+ button.disabled=true;let added=0,skipped=0,failed=0;
+ try{
+  const {data:sessionData,error:sessionError}=await db.auth.getSession();
+  if(sessionError||!sessionData.session)throw new Error("Admin session expired. Please log in again.");
+  status.textContent="Opening PDF catalogue…";
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const bytes=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(bytes)}).promise;
+  const {data:existing,error:existingError}=await db.from("products").select("name,brand");
+  if(existingError)throw existingError;
+  const known=new Set((existing||[]).map(p=>String(p.name||"").trim().toLowerCase()+"|"+String(p.brand||"").trim().toLowerCase()));
+  const tasks=pdfCatalogueProducts.filter(([page])=>page<=pdf.numPages);
+  for(let i=0;i<tasks.length;i++){
+   const [pageNo,name]=tasks[i],brand="HABLO",key=name.toLowerCase()+"|"+brand.toLowerCase();
+   if(known.has(key)){skipped++;status.textContent="Checking "+(i+1)+"/"+tasks.length+" · duplicate skipped: "+name;continue;}
+   let filePath=null;
+   try{
+    status.textContent="Rendering PDF page "+pageNo+" ("+(i+1)+"/"+tasks.length+")…";
+    const page=await pdf.getPage(pageNo);
+    const viewport=page.getViewport({scale:1.6});
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    const context=canvas.getContext("2d");
+    await page.render({canvasContext:context,viewport}).promise;
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.86));
+    canvas.width=0;canvas.height=0;
+    if(!blob)throw new Error("Could not render PDF page "+pageNo);
+    const imageBlob=await prepareUploadImage(new File([blob], "hablo-page-"+pageNo+".jpg",{type:"image/jpeg"}));
+    filePath="catalogue-pdf-"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
+    const upload=await db.storage.from("product-images").upload(filePath,imageBlob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
+    if(upload.error)throw upload.error;
+    const {data:publicData}=db.storage.from("product-images").getPublicUrl(filePath);
+    const description=name+" by HABLO. Refer to the product catalogue for specifications, dimensions and finish.";
+    const inserted=await db.from("products").insert({name,brand,category:"Hardware",description,price:0,discount_percent:0,photo_url:publicData.publicUrl,stock_status:"in_stock"});
+    if(inserted.error){await db.storage.from("product-images").remove([filePath]);throw inserted.error;}
+    known.add(key);added++;
+   }catch(itemError){failed++;status.textContent=name+" failed: "+(itemError.message||"Unknown error");}
+   status.textContent="Importing PDF "+(i+1)+"/"+tasks.length+" · Added "+added+", duplicates skipped "+skipped+", failed "+failed;
+  }
+  await loadProducts();
+  status.textContent="PDF import finished. Added: "+added+" · Duplicates skipped: "+skipped+" · Failed: "+failed+".";
+ }catch(error){status.textContent="PDF import stopped: "+(error.message||"Unknown error");}
+ finally{button.disabled=false;}
+});

@@ -4,7 +4,7 @@
   if (!status || !list || !window.supabase || !window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) return;
   const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
   const bucket = db.storage.from("product-images");
-  const safeName = name => name.replace(/^\\d+-/, "").replace(/\\.pdf$/i, "").replace(/[-_]+/g, " ").replace(/\\b\\w/g, c => c.toUpperCase());
+  const safeName = name => name.replace(/^\d+-/, "").replace(/\.pdf$/i, "").replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
   async function load() {
     try {
       const { data, error } = await bucket.list("catalogues/parties", {
@@ -23,7 +23,7 @@
         const { data: urlData } = bucket.getPublicUrl(path);
         let catalogueMeta = {};
         try {
-          const metaUrl = bucket.getPublicUrl(path.replace(/\\.pdf$/i, ".json")).data.publicUrl;
+          const metaUrl = bucket.getPublicUrl(path.replace(/\.pdf$/i, ".json")).data.publicUrl;
           const metaResponse = await fetch(metaUrl);
           if (metaResponse.ok) catalogueMeta = await metaResponse.json();
         } catch (_) {}

@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/abbas-hardware-icon.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="industrial-theme.css">
-<style>
+<style>\n.party-catalogues{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:22px}.party-catalogue-card{padding:20px;border:1px solid #ddd5c7;border-radius:10px;background:#fff}.party-catalogue-card h3{margin:0 0 16px;font-size:18px;color:#253142}.party-catalogue-actions{display:flex;gap:10px;flex-wrap:wrap}.party-catalogue-actions a{padding:10px 14px;text-decoration:none;border-radius:6px}.party-catalogue-status{padding:20px;border:1px dashed #b7aa91;border-radius:8px;color:#786b56}\n
 .catalogue-page{max-width:1180px;margin:0 auto;padding:28px 18px 48px}
 .catalogue-brand{display:flex;align-items:center;gap:14px;margin:8px 0 26px}
 .catalogue-brand-mark{display:grid;place-items:center;width:58px;height:58px;border-radius:12px;background:#172536;color:#f4d18a;font-size:25px;font-weight:800;border:1px solid #c5a66b}
@@ -27,7 +27,7 @@
 <header><div class="top">Vadapalani, Chennai · Tamil Nadu <span>Official Company Catalogue</span></div></header>
 <main class="catalogue-page">
 <div class="catalogue-brand"><div class="catalogue-brand-mark">AH</div><div><h1>ABBAS HARDWARE</h1><p>VADAPALANI · CHENNAI</p></div></div>
-<h2 id="company-catalogue-title">Abbas Hardware – Company Catalogue</h2>
+<h2 id="company-catalogue-title">Company Parties Catalogue</h2>\n<p class="muted">Browse company-wise product catalogues uploaded by Abbas Hardware.</p>\n<div id="party-catalogue-status" class="party-catalogue-status">Loading company catalogues…</div>\n<div id="party-catalogue-list" class="party-catalogues" aria-live="polite"></div>\n<h2 style="margin-top:34px">Abbas Hardware Product Catalogue</h2>
 <p class="muted">Browse the complete catalogue below, or download the PDF to your device.</p>
 <div class="catalogue-page-actions">
 <a class="cta" id="company-catalogue-download" href="#" download="Abbas-Hardware-Company-Catalogue.pdf">Download PDF</a>
@@ -39,6 +39,6 @@
 </main>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="config.js"></script>
-<script defer src="catalogue-pdf.js"></script>
+<script defer src="catalogue-pdf.js"></script>\n<script defer src="party-catalogues.js"></script>
 </body>
 </html>

@@ -652,96 +652,96 @@ $("bulk-import-btn").addEventListener("click",async()=>{
  finally{button.disabled=false;}
 });
 
-// Direct PDF catalogue import: supports up to 100 pages/products.
-function pdfPageProductDetails(textContent,pageNo){
- const lines=textContent.items.map(item=>String(item.str||"").replace(/\s+/g," ").trim()).filter(Boolean);
- const clean=lines.filter(line=>
-  !/^www\.|^https?:|^page \d+|^catalogue$/i.test(line) &&
-  !/^(?:code|sku|item code|mrp|price|rs\.?|₹)\s*[:#-]?/i.test(line) &&
-  !/^[A-Z0-9-]{3,18}$/.test(line) &&
-  !/^\d+(?:[.,]\d+)?(?:mm|cm|kg|pcs|pc|set|ltr|litre)?$/i.test(line)
- );
- const name=clean.find(line=>line.length>=4&&line.length<=90&&!/^\d+[.)]?$/.test(line)) || ("Catalogue Product - Page "+pageNo);
- const suggested=suggestProductDescription(name);
- const useful=clean.filter(line=>line!==name&&line.length>=24&&/[a-z]{3,}/i.test(line)&&!/^available now$/i.test(line));
- const description=suggested || (useful.length
-  ? name+". "+useful.slice(0,5).join(" ").replace(/\s+/g," ").slice(0,1200)
-  : "Please contact Abbas Hardware for product specifications, available sizes and finishes.");
- return {name,description};
+// PDF product import with editable preview and OCR fallback for scanned pages.
+function pdfPageProductDetails(content,pageNo){
+ const lines=(content.items||[]).map(x=>String(x.str||"").replace(/\s+/g," ").trim()).filter(Boolean);
+ const clean=lines.filter(x=>x.length>=4&&x.length<=120&&!/^www\.|^https?:|^page \d+|^catalogue$/i.test(x)&&!/^(?:sku|code|mrp|price|₹)\b/i.test(x));
+ const name=clean.find(x=>/[a-z]{3,}/i.test(x))||"";
+ const useful=clean.filter(x=>x!==name&&x.length>=24);
+ return {name,description:suggestProductDescription(name)||(useful.slice(0,5).join(" ").slice(0,1200))};
 }
-$("bulk-pdf-import-btn").addEventListener("click", async () => {
- const input=$("bulk-pdf"),status=$("bulk-pdf-import-status"),button=$("bulk-pdf-import-btn");
- const file=input.files&&input.files[0];
- if(!file){status.textContent="Please select the catalogue PDF first.";return;}
- if(!window.pdfjsLib){status.textContent="PDF reader could not load. Refresh the page and try again.";return;}
+const pdfPreview=document.createElement("div");
+pdfPreview.id="bulk-pdf-preview";pdfPreview.style.cssText="display:grid;gap:12px;margin-top:14px";
+$("bulk-pdf-import-status").insertAdjacentElement("afterend",pdfPreview);
+let pdfDraft=[];
+function clearPdfDraft(){pdfDraft.forEach(x=>URL.revokeObjectURL(x.url));pdfDraft=[];pdfPreview.replaceChildren();}
+function showPdfDraft(){
+ pdfPreview.replaceChildren();
+ const h=document.createElement("h3");h.textContent="Preview and edit products ("+pdfDraft.length+" pages)";pdfPreview.append(h);
+ const note=document.createElement("p");note.className="muted";note.textContent="ஒவ்வொரு page-மும் ஒரு product image. Name, Brand, Description சரிபார்த்து தேவையில்லாத page-ஐ untick செய்யுங்கள். எதுவும் இன்னும் save ஆகவில்லை.";pdfPreview.append(note);
+ pdfDraft.forEach((x)=>{
+  const card=document.createElement("div");card.className="adminrow";card.style.cssText="display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;padding:12px;border:1px solid #ddd;border-radius:8px";
+  const img=document.createElement("img");img.src=x.url;img.alt="PDF page "+x.page;img.style.cssText="width:100%;max-height:140px;object-fit:contain";
+  const fields=document.createElement("div");fields.style.cssText="display:grid;gap:7px;min-width:0";
+  const include=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=true;check.style.width="auto";check.onchange=()=>x.include=check.checked;include.append(check,document.createTextNode(" Include page "+x.page));fields.append(include);
+  [["Product name","name",120],["Brand","brand",100],["Description","description",3000]].forEach(([label,key,max])=>{const wrap=document.createElement("label");wrap.textContent=label;const el=key==="description"?document.createElement("textarea"):document.createElement("input");if(key==="description")el.rows=3;el.maxLength=max;el.value=x[key]||"";el.placeholder=label;el.oninput=()=>x[key]=el.value;wrap.append(el);fields.append(wrap);});
+  const hint=document.createElement("small");hint.textContent=x.ocr?"Scanned page · OCR text (please verify)":"Extracted PDF text (please verify)";fields.append(hint);card.append(img,fields);pdfPreview.append(card);
+ });
+ const save=document.createElement("button");save.type="button";save.textContent="Import selected products";save.onclick=()=>void savePdfDraft(save);pdfPreview.append(save);
+}
+async function savePdfDraft(button){
+ const status=$("bulk-pdf-import-status"),items=pdfDraft.filter(x=>x.include);
+ if(!items.length){status.textContent="Select at least one page.";return;}
+ if(items.some(x=>!x.name.trim()||!x.brand.trim())){status.textContent="Every selected page needs a Product name and Brand.";return;}
  button.disabled=true;let added=0,skipped=0,failed=0;
  try{
-  const {data:sessionData,error:sessionError}=await db.auth.getSession();
-  if(sessionError||!sessionData.session)throw new Error("Admin session expired. Please log in again.");
-  status.textContent="Opening PDF catalogue…";
+  const {data:session,error:sessionError}=await db.auth.getSession();if(sessionError||!session.session)throw new Error("Admin session expired. Please log in again.");
+  const {data:existing,error}=await db.from("products").select("name,brand");if(error)throw error;
+  const known=new Set((existing||[]).map(p=>String(p.name||"").trim().toLowerCase()+"|"+String(p.brand||"").trim().toLowerCase()));
+  for(let i=0;i<items.length;i++){
+   const x=items[i],key=x.name.trim().toLowerCase()+"|"+x.brand.trim().toLowerCase();
+   if(known.has(key)){skipped++;continue;}
+   let path=null;
+   try{
+    status.textContent="Importing "+(i+1)+"/"+items.length+": "+x.name;
+    const blob=await prepareUploadImage(new File([x.blob],"pdf-page-"+x.page+".jpg",{type:"image/jpeg"}));
+    path="catalogue-pdf-"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
+    const up=await db.storage.from("product-images").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});if(up.error)throw up.error;
+    const {data:pub}=db.storage.from("product-images").getPublicUrl(path);
+    const ins=await db.from("products").insert({name:x.name.trim(),brand:x.brand.trim(),category:"Hardware",description:x.description.trim()||"Please contact Abbas Hardware for product specifications, sizes and finishes.",price:0,discount_percent:0,photo_url:pub.publicUrl,stock_status:"in_stock"});
+    if(ins.error){await db.storage.from("product-images").remove([path]);throw ins.error;}
+    known.add(key);added++;
+   }catch(e){failed++;status.textContent="Page "+x.page+" failed: "+(e.message||"Unknown error");}
+  }
+  await loadProducts();status.textContent="PDF import finished · Added: "+added+" · Duplicates skipped: "+skipped+" · Failed: "+failed+".";
+  if(added||skipped)clearPdfDraft();
+ }catch(e){status.textContent="PDF import stopped: "+(e.message||"Unknown error");}
+ finally{button.disabled=false;}
+}
+$("bulk-pdf-import-btn").addEventListener("click",async()=>{
+ const file=$("bulk-pdf").files&&$("bulk-pdf").files[0],status=$("bulk-pdf-import-status"),button=$("bulk-pdf-import-btn");
+ if(!file){status.textContent="Please select the catalogue PDF first.";return;}
+ if(!window.pdfjsLib){status.textContent="PDF reader could not load. Refresh and try again.";return;}
+ if(file.size>100*1024*1024){status.textContent="PDF is over 100 MB. Please compress it.";return;}
+ clearPdfDraft();button.disabled=true;
+ try{
   pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
-  if(pdf.numPages>100)throw new Error("This PDF has "+pdf.numPages+" pages. Maximum supported is 100 pages per import. Split it into files of 100 pages or less.");
-  const {data:existing,error:existingError}=await db.from("products").select("name,brand");
-  if(existingError)throw existingError;
-  const known=new Set((existing||[]).map(p=>String(p.name||"").trim().toLowerCase()+"|"+String(p.brand||"").trim().toLowerCase()));
-  // Seed suggestions from brands already used by products; new brand names can also be typed during import.
-  const availableBrands=[...new Set((existing||[]).map(p=>String(p.brand||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-  for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
-   let filePath=null;
-   try{
-    status.textContent="Reading page "+pageNo+"/"+pdf.numPages+"…";
-    const page=await pdf.getPage(pageNo);
-    const pageText=await page.getTextContent();
-    const details=pdfPageProductDetails(pageText,pageNo);
-    const searchableText=pageText.items.map(item=>String(item.str||"")).join(" ").toLowerCase();
-    const matches=availableBrands.filter(candidate=>searchableText.includes(candidate.toLowerCase()));
-    let brand=matches.length===1?matches[0]:"";
-    if(matches.length>1){
-     const choices=matches.map((value,index)=>(index+1)+". "+value).join("\\n");
-     const answer=prompt("Page "+pageNo+" ("+details.name+") contains multiple existing brands. Enter the matching number:\\n"+choices);
-     if(answer===null)throw new Error("Import cancelled by user.");
-     const selected=Number(answer);
-     if(Number.isInteger(selected)&&selected>=1&&selected<=matches.length)brand=matches[selected-1];
-     else throw new Error("Invalid brand selection. Import stopped.");
-    }
-    if(!brand){
-     const choices=availableBrands.map((value,index)=>(index+1)+". "+value).join("\\n");
-     const promptText="Brand not detected on PDF page "+pageNo+" ("+details.name+"). Enter an existing brand number OR type a new brand name (for example OZONE).\\n"+(choices?choices+"\\n":"No existing brand names yet.\\n")+"\\nCancel to stop importing.";
-     const answer=prompt(promptText);
-     if(answer===null)throw new Error("Import cancelled by user.");
-     const selected=Number(answer);
-     if(Number.isInteger(selected)&&selected>=1&&selected<=availableBrands.length)brand=availableBrands[selected-1];
-     else if(answer.trim())brand=answer.trim();
-     else throw new Error("Brand name is required. Import stopped.");
-     if(!availableBrands.some(value=>value.toLowerCase()===brand.toLowerCase()))availableBrands.push(brand);
-    }
-    const key=details.name.toLowerCase()+"|"+brand.toLowerCase();
-    if(known.has(key)){skipped++;status.textContent="Page "+pageNo+"/"+pdf.numPages+" · duplicate skipped: "+details.name;continue;}
-    const viewport=page.getViewport({scale:1.45});
-    const canvas=document.createElement("canvas");
-    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-    await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.82));
-    canvas.width=0;canvas.height=0;
-    if(!blob)throw new Error("Could not render page "+pageNo);
-    const imageBlob=await prepareUploadImage(new File([blob],"catalogue-page-"+pageNo+".jpg",{type:"image/jpeg"}));
-    filePath="catalogue-pdf-"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
-    const upload=await db.storage.from("product-images").upload(filePath,imageBlob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
-    if(upload.error)throw upload.error;
-    const {data:publicData}=db.storage.from("product-images").getPublicUrl(filePath);
-    const inserted=await db.from("products").insert({name:details.name,brand,category:"Hardware",description:details.description,price:0,discount_percent:0,photo_url:publicData.publicUrl,stock_status:"in_stock"});
-    if(inserted.error){await db.storage.from("product-images").remove([filePath]);throw inserted.error;}
-    known.add(key);added++;
-   }catch(itemError){failed++;status.textContent="Page "+pageNo+" failed: "+(itemError.message||"Unknown error");}
-   status.textContent="Importing PDF "+pageNo+"/"+pdf.numPages+" · Added "+added+", duplicates skipped "+skipped+", failed "+failed;
+  if(pdf.numPages>100)throw new Error("Maximum supported is 100 pages per preview.");
+  const {data:existing,error}=await db.from("products").select("name,brand");if(error)throw error;
+  const brands=[...new Set((existing||[]).map(p=>String(p.brand||"").trim()).filter(Boolean))];
+  for(let n=1;n<=pdf.numPages;n++){
+   status.textContent="Preparing preview "+n+"/"+pdf.numPages+"…";
+   const page=await pdf.getPage(n),content=await page.getTextContent();
+   let details=pdfPageProductDetails(content,n),ocr=false;
+   const raw=(content.items||[]).map(x=>String(x.str||"")).join(" ").trim();
+   if(raw.length<35&&window.Tesseract){
+    status.textContent="Page "+n+": scanned PDF detected; OCR running…";
+    const v=page.getViewport({scale:1.4}),c=document.createElement("canvas");c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);
+    await page.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
+    const result=await Tesseract.recognize(c,"eng"),txt=String(result.data&&result.data.text||"");
+    details=pdfPageProductDetails({items:txt.split(/\r?\n/).map(str=>({str}))},n);c.width=0;c.height=0;ocr=true;
+   }
+   const v=page.getViewport({scale:1.2}),c=document.createElement("canvas");c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);
+   await page.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
+   const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.82));c.width=0;c.height=0;if(!blob)throw new Error("Could not render page "+n);
+   const searchable=(raw+" "+details.name).toLowerCase(),matches=brands.filter(b=>searchable.includes(b.toLowerCase()));
+   pdfDraft.push({page:n,name:details.name,brand:matches.length===1?matches[0]:"",description:details.description,blob,url:URL.createObjectURL(blob),ocr,include:true});
   }
-  await loadProducts();
-  status.textContent="PDF import finished. Added: "+added+" · Duplicates skipped: "+skipped+" · Failed: "+failed+". Maximum supported: 100 pages/products.";
- }catch(error){status.textContent="PDF import stopped: "+(error.message||"Unknown error");}
+  showPdfDraft();status.textContent="Preview ready. Edit product details and choose pages. Nothing has been saved yet.";
+ }catch(e){clearPdfDraft();status.textContent="PDF preview failed: "+(e.message||"Unknown error");}
  finally{button.disabled=false;}
 });
-
 // Company party catalogue collection: separate PDFs in the catalogues/parties folder.
 const partyNameInput = document.getElementById("party-catalogue-name");
 const partyDescriptionInput = document.getElementById("party-catalogue-description");

@@ -654,18 +654,23 @@ $("bulk-import-btn").addEventListener("click",async()=>{
 
 // PDF product import with editable preview and OCR fallback for scanned pages.
 function pdfPageProductDetails(content,pageNo){
- const lines=(content.items||[]).map(x=>String(x.str||"").replace(/\\s+/g," ").trim()).filter(Boolean);
- const joined=lines.join(" \\n ");
- const clean=lines.filter(x=>x.length>=3&&x.length<=160&&!/^www\\.|^https?:|^page \\d+|^catalogue$/i.test(x)&&!/^(?:sku|code|mrp|price|₹)\\b/i.test(x));
- const name=clean.find(x=>/[a-z]{3,}/i.test(x)&&!/(size|colour|color|material|finish|specification|catalogue|description)/i.test(x))||"";
- const pick=(patterns)=>{for(const re of patterns){const m=joined.match(re);if(m&&m[1])return m[1].replace(/\\s+/g," ").trim().slice(0,120);}return "";};
- const size=pick([/(?:size|length|width|height|dimension|dimensions)\\s*[:：-]\\s*([a-z0-9 .×x-]{1,60})/i,/(\\b\\d+(?:\\.\\d+)?\\s*(?:mm|cm|inch|inches|in\\.?|ft)\\b)/i]);
- const colour=pick([/(?:colour|color)\\s*[:：-]\\s*([a-z ,/&-]{2,60})/i]);
- const material=pick([/(?:material|made of)\\s*[:：-]\\s*([a-z0-9 ,/&-]{2,60})/i]);
- const finish=pick([/(?:finish)\\s*[:：-]\\s*([a-z0-9 ,/&-]{2,60})/i]);
- const useful=clean.filter(x=>x!==name&&x.length>=24);
+ const lines=(content.items||[]).map(x=>String(x.str||"").replace(/\s+/g," ").trim()).filter(Boolean);
+ const joined=lines.join(" ");
+ const clean=lines.filter(x=>x.length>=2&&x.length<=160&&!/^www\.|^https?:|^page \d+|^catalogue$/i.test(x)&&!/^(?:sku|code|mrp|price|₹)\b/i.test(x));
+ const labelValue=(label)=>{const re=new RegExp("(?:^|\\\\s)"+label+"\\\\s*[:：-]\\\\s*([^|;\\\\n]{2,100})","i");const m=joined.match(re);return m?m[1].trim().replace(/\\s+/g," ").slice(0,100):"";};
+ const explicitName=labelValue("product(?:\\\\s+name)?|item(?:\\\\s+name)?");
+ const blocked=/\b(size|colour|color|material|finish|specification|catalogue|description|price|mrp|sku|code|model|brand)\b/i;
+ const candidates=clean.filter(x=>/[a-z]{3,}/i.test(x)&&!blocked.test(x)&&!/^\d+[\d\s./-]*$/.test(x));
+ const name=(explicitName||candidates.sort((a,b)=>{const score=s=>((/[a-z]/i.test(s)?3:0)+(s.length>=5&&s.length<=75?2:0)-(/\b(mm|cm|inch|voltage|watt|pack|qty)\b/i.test(s)?3:0));return score(b)-score(a);})[0]||"").slice(0,120);
+ const pick=(patterns)=>{for(const re of patterns){const m=joined.match(re);if(m&&m[1])return m[1].replace(/\s+/g," ").trim().slice(0,120);}return "";};
+ const size=pick([/(?:size|length|width|height|dimension|dimensions)\s*[:：-]\s*([a-z0-9 .×x-]{1,60})/i,/\b\d+(?:\.\d+)?\s*(?:mm|cm|inch|inches|in\.?|ft)\b/i]);
+ const colour=pick([/(?:colour|color)\s*[:：-]\s*([a-z ,/&-]{2,60})/i]);
+ const material=pick([/(?:material|made of)\s*[:：-]\s*([a-z0-9 ,/&-]{2,60})/i]);
+ const finish=pick([/(?:finish)\s*[:：-]\s*([a-z0-9 ,/&-]{2,60})/i]);
+ const brand=labelValue("brand|manufacturer|make");
+ const useful=clean.filter(x=>x!==name&&x.length>=24&&!/^\s*(?:brand|manufacturer|make)\s*[:：-]/i.test(x));
  const description=suggestProductDescription(name)||(useful.slice(0,6).join(" ").slice(0,1200));
- return {name,description,size,colour,material,finish};
+ return {name,brand,description,size,colour,material,finish};
 }
 const pdfPreview=document.createElement("div");
 pdfPreview.id="bulk-pdf-preview";pdfPreview.style.cssText="display:grid;gap:12px;margin-top:14px";
@@ -681,7 +686,7 @@ function showPdfDraft(){
   const img=document.createElement("img");img.src=x.url;img.alt="PDF page "+x.page;img.style.cssText="width:100%;max-height:140px;object-fit:contain";
   const fields=document.createElement("div");fields.style.cssText="display:grid;gap:7px;min-width:0";
   const include=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=true;check.style.width="auto";check.onchange=()=>x.include=check.checked;include.append(check,document.createTextNode(" Include page "+x.page));fields.append(include);
-  [["Product name","name",120],["Brand","brand",100],["Description","description",3000],["Size","size",120],["Colour","colour",120],["Material","material",120],["Finish","finish",120]].forEach(([label,key,max])=>{const wrap=document.createElement("label");wrap.textContent=label;const el=key==="description"?document.createElement("textarea"):document.createElement("input");if(key==="description")el.rows=3;el.maxLength=max;el.value=x[key]||"";el.placeholder=label+" (leave blank if not shown in PDF)";el.oninput=()=>x[key]=el.value;wrap.append(el);fields.append(wrap);});
+  [["Product name","name",120],["Brand","brand",100],["Description","description",3000],["Size","size",120],["Colour","colour",120],["Material","material",120],["Finish","finish",120]].forEach(([label,key,max])=>{const wrap=document.createElement("label");wrap.textContent=label;const el=key==="description"?document.createElement("textarea"):document.createElement("input");if(key==="description")el.rows=3;el.maxLength=max;el.value=x[key]||"";el.placeholder=label+" (leave blank if not shown in PDF)";el.oninput=()=>x[key]=el.value;wrap.append(el);fields.append(wrap);});\n  const stockWrap=document.createElement("label");stockWrap.textContent="Stock status (required)";const stock=document.createElement("select");stock.innerHTML="<option value=\\\"\\\">Choose stock status</option><option value=\\\"in_stock\\\">In Stock</option><option value=\\\"out_of_stock\\\">Out of Stock</option>";stock.value=x.stockStatus||"";stock.onchange=()=>x.stockStatus=stock.value;stockWrap.append(stock);fields.append(stockWrap);
   const hint=document.createElement("small");hint.textContent=x.ocr?"Scanned page · OCR text (please verify)":"Extracted PDF text (please verify)";fields.append(hint);card.append(img,fields);pdfPreview.append(card);
  });
  const save=document.createElement("button");save.type="button";save.textContent="Import selected products";save.onclick=()=>void savePdfDraft(save);pdfPreview.append(save);
@@ -689,7 +694,7 @@ function showPdfDraft(){
 async function savePdfDraft(button){
  const status=$("bulk-pdf-import-status"),items=pdfDraft.filter(x=>x.include);
  if(!items.length){status.textContent="Select at least one page.";return;}
- if(items.some(x=>!x.name.trim()||!x.brand.trim())){status.textContent="Every selected page needs a Product name and Brand.";return;}
+ if(items.some(x=>!x.name.trim()||!x.brand.trim())){status.textContent="Every selected page needs a Product name and Brand.";return;}\n if(items.some(x=>!x.stockStatus)){status.textContent="Choose In Stock or Out of Stock for every selected product.";return;}
  button.disabled=true;let added=0,skipped=0,failed=0;
  try{
   const {data:session,error:sessionError}=await db.auth.getSession();if(sessionError||!session.session)throw new Error("Admin session expired. Please log in again.");
@@ -743,7 +748,7 @@ $("bulk-pdf-import-btn").addEventListener("click",async()=>{
    await page.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
    const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.82));c.width=0;c.height=0;if(!blob)throw new Error("Could not render page "+n);
    const searchable=(raw+" "+details.name).toLowerCase(),matches=brands.filter(b=>searchable.includes(b.toLowerCase()));
-   pdfDraft.push({page:n,name:details.name,brand:matches.length===1?matches[0]:"",description:details.description,size:details.size,colour:details.colour,material:details.material,finish:details.finish,blob,url:URL.createObjectURL(blob),ocr,include:true});
+   pdfDraft.push({page:n,name:details.name,brand:details.brand||(matches.length===1?matches[0]:""),description:details.description,size:details.size,colour:details.colour,material:details.material,finish:details.finish,stockStatus:"",blob,url:URL.createObjectURL(blob),ocr,include:true});
   }
   showPdfDraft();status.textContent="Preview ready. Edit product details and choose pages. Nothing has been saved yet.";
  }catch(e){clearPdfDraft();status.textContent="PDF preview failed: "+(e.message||"Unknown error");}

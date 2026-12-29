@@ -6,6 +6,15 @@
   const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
   const bucket = db.storage.from("product-images");
 
+  function companyNameFromFilename(filename) {
+    let name = String(filename || "").replace(/\.pdf$/i, "").replace(/^\d+-/, "");
+    name = name.replace(/^[a-f0-9]{8,16}-/i, "").replace(/[-_]+/g, " ").trim();
+    const known = ["FABER","FRANKE","HAFELE","OZONE","DORMA","EBCO","GODREJ","HETTICH","BLUM","YALE","EUROPA","KICH"];
+    const match = known.find(brand => new RegExp("\\b" + brand + "\\b", "i").test(name));
+    if (match) return match;
+    return name.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 100);
+  }
+
   async function addCompanyCatalogueBrands() {
     try {
       const { data, error } = await bucket.list("catalogues/parties", {
@@ -25,7 +34,7 @@
           if (response.ok) meta = await response.json();
         } catch (_) {}
 
-        const companyName = String(meta.companyName || "").trim();
+        const companyName = String(meta.companyName || companyNameFromFilename(file.name)).trim();
         if (!companyName) continue;
         const pdfUrl = bucket.getPublicUrl(path).data.publicUrl;
         const normalized = companyName.toLowerCase();

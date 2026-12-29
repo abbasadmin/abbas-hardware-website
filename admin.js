@@ -676,14 +676,35 @@ const pdfPreview=document.createElement("div");
 pdfPreview.id="bulk-pdf-preview";pdfPreview.style.cssText="display:grid;gap:12px;margin-top:14px";
 $("bulk-pdf-import-status").insertAdjacentElement("afterend",pdfPreview);
 let pdfDraft=[];
-function clearPdfDraft(){pdfDraft.forEach(x=>URL.revokeObjectURL(x.url));pdfDraft=[];pdfPreview.replaceChildren();}
+function clearPdfDraft(){pdfDraft.forEach(x=>URL.revokeObjectURL(x.url));pdfDraft=[];pdfPreview.replaceChildren();closePdfImagePreview();}
+let pdfImageViewer=null;
+function closePdfImagePreview(){
+ if(pdfImageViewer){pdfImageViewer.remove();pdfImageViewer=null;}
+}
+function openPdfImagePreview(item){
+ closePdfImagePreview();
+ const overlay=document.createElement("div");
+ overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:18px";
+ overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Product image preview");
+ const panel=document.createElement("div");
+ panel.style.cssText="position:relative;width:min(100%,1100px);height:min(92vh,900px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px";
+ const close=document.createElement("button");close.type="button";close.textContent="Close ✕";close.className="secondary";close.style.cssText="align-self:flex-end;background:#fff;color:#111";
+ close.onclick=closePdfImagePreview;
+ const image=document.createElement("img");image.src=item.url;image.alt="PDF page "+item.page+" full preview";image.style.cssText="max-width:100%;max-height:calc(92vh - 58px);object-fit:contain;background:#fff;border-radius:8px";
+ const caption=document.createElement("div");caption.textContent="Page "+item.page+" · "+(item.name||"Product image");caption.style.cssText="color:#fff;text-align:center";
+ panel.append(close,image,caption);overlay.append(panel);
+ overlay.addEventListener("click",e=>{if(e.target===overlay)closePdfImagePreview();});
+ document.addEventListener("keydown",handlePdfViewerEscape);
+ function handlePdfViewerEscape(e){if(e.key==="Escape"){closePdfImagePreview();document.removeEventListener("keydown",handlePdfViewerEscape);}}
+ pdfImageViewer=overlay;document.body.append(overlay);close.focus();
+}
 function showPdfDraft(){
  pdfPreview.replaceChildren();
  const h=document.createElement("h3");h.textContent="Preview and edit products ("+pdfDraft.length+" pages)";pdfPreview.append(h);
  const note=document.createElement("p");note.className="muted";note.textContent="ஒவ்வொரு page-மும் ஒரு product image. Name, Brand, Description சரிபார்த்து தேவையில்லாத page-ஐ untick செய்யுங்கள். எதுவும் இன்னும் save ஆகவில்லை.";pdfPreview.append(note);
  pdfDraft.forEach((x)=>{
   const card=document.createElement("div");card.className="adminrow";card.style.cssText="display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;padding:12px;border:1px solid #ddd;border-radius:8px";
-  const img=document.createElement("img");img.src=x.url;img.alt="PDF page "+x.page;img.style.cssText="width:100%;max-height:140px;object-fit:contain";
+  const img=document.createElement("img");img.src=x.url;img.alt="PDF page "+x.page+" — select to view larger";img.title="Click to view full image";img.tabIndex=0;img.setAttribute("role","button");img.style.cssText="width:100%;max-height:140px;object-fit:contain;cursor:zoom-in;border:1px solid #ddd;border-radius:6px;background:#fff";img.onclick=()=>openPdfImagePreview(x);img.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPdfImagePreview(x);}};
   const fields=document.createElement("div");fields.style.cssText="display:grid;gap:7px;min-width:0";
   const include=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=true;check.style.width="auto";check.onchange=()=>x.include=check.checked;include.append(check,document.createTextNode(" Include page "+x.page));fields.append(include);
   [["Product name","name",120],["Brand","brand",100],["Description","description",3000],["Size","size",120],["Colour","colour",120],["Material","material",120],["Finish","finish",120]].forEach(([label,key,max])=>{const wrap=document.createElement("label");wrap.textContent=label;const el=key==="description"?document.createElement("textarea"):document.createElement("input");if(key==="description")el.rows=3;el.maxLength=max;el.value=x[key]||"";el.placeholder=label+" (leave blank if not shown in PDF)";el.oninput=()=>x[key]=el.value;wrap.append(el);fields.append(wrap);});
@@ -691,7 +712,7 @@ function showPdfDraft(){
   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px";
   const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Edit product";edit.onclick=()=>{const first=fields.querySelector("input,textarea");if(first){first.focus();first.scrollIntoView({behavior:"smooth",block:"center"});}};
   const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="Remove product";remove.onclick=()=>{if(!confirm("Remove this product from the import preview?"))return;URL.revokeObjectURL(x.url);pdfDraft=pdfDraft.filter(item=>item!==x);showPdfDraft();};
-  actions.append(edit,remove);
+  const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View image";view.onclick=()=>openPdfImagePreview(x);actions.append(view,edit,remove);
   const hint=document.createElement("small");hint.textContent=x.ocr?"Scanned page · OCR text (please verify)":"Extracted PDF text (please verify)";fields.append(hint,actions);card.append(img,fields);pdfPreview.append(card);
  });
  const save=document.createElement("button");save.type="button";save.textContent="Import selected products";save.onclick=()=>void savePdfDraft(save);pdfPreview.append(save);

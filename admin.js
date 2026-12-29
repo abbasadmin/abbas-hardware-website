@@ -941,10 +941,40 @@ if (partyUploadButton) {
     ? window.crypto.randomUUID().replace(/-/g, "").slice(0, 12)
     : Math.random().toString(36).slice(2, 14);
    const path = "catalogues/parties/" + Date.now() + "-" + uniqueId + "-" + safeName + ".pdf";
-   const { error } = await db.storage.from("product-images").upload(path, file, {
-    contentType: "application/pdf", cacheControl: "3600", upsert: false
+   if (!window.tus || typeof window.tus.Upload !== "function") {
+    throw new Error("Resumable upload library did not load. Refresh the page and try again.");
+   }
+   const session = sessionData.session;
+   const projectRef = new URL(window.SUPABASE_URL).hostname.split(".")[0];
+   await new Promise((resolve, reject) => {
+    const upload = new window.tus.Upload(file, {
+     endpoint: "https://" + projectRef + ".storage.supabase.co/storage/v1/upload/resumable",
+     retryDelays: [0, 3000, 5000, 10000, 20000],
+     headers: {
+      authorization: "Bearer " + session.access_token,
+      apikey: window.SUPABASE_ANON_KEY
+     },
+     uploadDataDuringCreation: true,
+     removeFingerprintOnSuccess: true,
+     chunkSize: 6 * 1024 * 1024,
+     metadata: {
+      bucketName: "product-images",
+      objectName: path,
+      contentType: "application/pdf",
+      cacheControl: "3600"
+     },
+     onError(error) { reject(error); },
+     onProgress(bytesUploaded, bytesTotal) {
+      const percent = Math.floor(bytesUploaded / bytesTotal * 100);
+      partyStatus.textContent = "Uploading catalogue… " + percent + "%";
+     },
+     onSuccess() { resolve(); }
+    });
+    upload.findPreviousUploads().then(previous => {
+     if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
+     upload.start();
+    }).catch(reject);
    });
-   if (error) throw error;
    // Store the extracted company name and description beside the PDF as a small JSON sidecar.
    const metadataPath = path.replace(/\.pdf$/i, ".json");
    const metadataBlob = new Blob([JSON.stringify({companyName:name, description, sourceFile:file.name, updatedAt:new Date().toISOString()})], {type:"application/json"});

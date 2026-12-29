@@ -712,7 +712,7 @@ async function savePdfDraft(button){
     path="catalogue-pdf-"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
     const up=await db.storage.from("product-images").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});if(up.error)throw up.error;
     const {data:pub}=db.storage.from("product-images").getPublicUrl(path);
-    const ins=await db.from("products").insert({name:x.name.trim(),brand:x.brand.trim(),category:"Hardware",description:[x.description.trim(),x.size?"Size: "+x.size+".":"",x.colour?"Colour: "+x.colour+".":"",x.material?"Material: "+x.material+".":"",x.finish?"Finish: "+x.finish+".":""].filter(Boolean).join(" ").slice(0,3000)||"Please contact Abbas Hardware for product specifications, sizes and finishes.",price:0,discount_percent:0,photo_url:pub.publicUrl,stock_status:"in_stock"});
+    const ins=await db.from("products").insert({name:x.name.trim(),brand:x.brand.trim(),category:"Hardware",description:[x.description.trim(),x.size?"Size: "+x.size+".":"",x.colour?"Colour: "+x.colour+".":"",x.material?"Material: "+x.material+".":"",x.finish?"Finish: "+x.finish+".":""].filter(Boolean).join(" ").slice(0,3000)||"Please contact Abbas Hardware for product specifications, sizes and finishes.",price:0,discount_percent:0,photo_url:pub.publicUrl,stock_status:x.stockStatus});
     if(ins.error){await db.storage.from("product-images").remove([path]);throw ins.error;}
     known.add(key);added++;
    }catch(e){failed++;status.textContent="Page "+x.page+" failed: "+(e.message||"Unknown error");}

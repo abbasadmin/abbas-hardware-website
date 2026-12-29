@@ -849,7 +849,7 @@ async function loadPartyCatalogues() {
    row.className = "adminrow";
    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap";
    const label = document.createElement("strong");
-   label.textContent = file.name.replace(/^\d+-/, "").replace(/\.pdf$/i, "").replace(/-/g, " ");
+   label.textContent = file.name.replace(/\.pdf$/i, "").replace(/^\d+-/, "").replace(/^[a-f0-9]{8,16}-/i, "").replace(/[-_]+/g, " ");
    const actions = document.createElement("div");
    actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
    const { data: urlData } = db.storage.from("product-images").getPublicUrl(path);

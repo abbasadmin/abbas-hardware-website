@@ -18,7 +18,7 @@ async function openAdminDashboard() {
  if (dashboardLoading) return;
  dashboardLoading = true;
  try {
-  await Promise.allSettled([loadProducts(), loadProductInterest(), loadPartyCatalogues()]);
+  await Promise.allSettled([loadProducts(), loadProductInterest(), loadPartyCatalogues(), loadAdVideos()]);
  } finally {
   dashboardLoading = false;
  }

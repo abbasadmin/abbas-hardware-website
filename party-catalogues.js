@@ -4,7 +4,13 @@
   if (!status || !list || !window.supabase || !window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) return;
   const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
   const bucket = db.storage.from("product-images");
-  const safeName = name => name.replace(/^\d+-/, "").replace(/\.pdf$/i, "").replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+  const safeName = filename => {
+    let name = String(filename || "").replace(/\.pdf$/i, "").replace(/^\d+-/, "");
+    name = name.replace(/^[a-f0-9]{8,16}-/i, "").replace(/[-_]+/g, " ").trim();
+    const known = ["FABER","FRANKE","HAFELE","OZONE","DORMA","EBCO","GODREJ","HETTICH","BLUM","YALE","EUROPA","KICH"];
+    const match = known.find(brand => new RegExp("\\b" + brand + "\\b", "i").test(name));
+    return match || name.replace(/\b\w/g, c => c.toUpperCase());
+  };
   async function load() {
     try {
       const { data, error } = await bucket.list("catalogues/parties", {

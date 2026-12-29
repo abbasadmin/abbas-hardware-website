@@ -503,42 +503,47 @@ $("draft-description").addEventListener("click",()=>{
 
 // Bulk import catalogue ZIP (CSV + product images). Existing products are never overwritten.
 function parseImportCSV(input) {
- const rows=[]; let row=[], field="", quoted=false;
- for(let i=0;i<input.length;i++){
-  const ch=input[i], next=input[i+1];
+ const text=String(input||"").replace(/^\uFEFF/,"");
+ const sample=text.split(/\r?\n/).find(line=>line.trim())||"";
+ const delimiter=(sample.match(/;/g)||[]).length>(sample.match(/,/g)||[]).length?";":",";
+ const rows=[];let row=[],field="",quoted=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i],next=text[i+1];
   if(quoted){
    if(ch==='"'&&next==='"'){field+='"';i++;}
-   else if(ch==='"') quoted=false;
+   else if(ch==='"')quoted=false;
    else field+=ch;
-  }else if(ch==='"') quoted=true;
-  else if(ch===","){row.push(field);field="";}
-  else if(ch==="\\n"||ch==="\\r"){
-   if(ch==="\\r"&&next==="\\n")i++;
+  }else if(ch==='"')quoted=true;
+  else if(ch===delimiter){row.push(field);field="";}
+  else if(ch==="\n"||ch==="\r"){
+   if(ch==="\r"&&next==="\n")i++;
    row.push(field);field="";
    if(row.some(v=>v.trim()))rows.push(row);
    row=[];
   }else field+=ch;
  }
- row.push(field); if(row.some(v=>v.trim()))rows.push(row);
+ row.push(field);if(row.some(v=>v.trim()))rows.push(row);
  if(!rows.length)return [];
- const headers=rows.shift().map(v=>v.trim().toLowerCase().replace(/^\\uFEFF/,""));
- return rows.map(values=>Object.fromEntries(headers.map((key,index)=>[key,(values[index]||"").trim()])));
+ const headers=rows.shift().map(v=>v.trim().toLowerCase().replace(/^\uFEFF/,"").replace(/[\s-]+/g,"_"));
+ return rows.map(values=>Object.fromEntries(headers.map((key,index)=>[key,String(values[index]||"").trim()])));
 }
 function importColumn(row,names) {
- for(const name of names) if(row[name]!==undefined)return row[name];
+ for(const name of names){const value=row[name];if(value!==undefined&&String(value).trim())return String(value).trim();}
  return "";
 }
-function normalizeZipPath(value){return String(value||"").split("\\").join("/").split("/").filter(part=>part&&part!==".").join("/").toLowerCase();}
+function normalizeZipPath(value){
+ return String(value||"").replace(/\\/g,"/").split("/").filter(part=>part&&part!==".").join("/").toLowerCase();
+}
 function findZipImage(zip,imageName){
  const wanted=normalizeZipPath(imageName);
- const entries=Object.values(zip.files).filter(entry=>!entry.dir);
+ const entries=Object.values(zip.files).filter(entry=>!entry.dir&&/\.(jpe?g|png|webp|gif)$/i.test(entry.name));
  const exact=entries.filter(entry=>normalizeZipPath(entry.name)===wanted);
  if(exact.length===1)return exact[0];
- if(exact.length>1)throw new Error("Duplicate exact image path: "+imageName);
+ if(exact.length>1)throw new Error("Duplicate exact image path in ZIP: "+imageName);
  const base=wanted.split("/").pop();
  const matches=entries.filter(entry=>normalizeZipPath(entry.name).split("/").pop()===base);
  if(matches.length===1)return matches[0];
- if(matches.length>1)throw new Error("Image filename is ambiguous in ZIP (more than one folder has "+base+"). Put the exact folder path in image_filename.");
+ if(matches.length>1)throw new Error("Image filename is ambiguous: "+base+". Use its full folder path in image_filename.");
  return null;
 }
 $("bulk-import-btn").addEventListener("click",async()=>{
@@ -546,61 +551,68 @@ $("bulk-import-btn").addEventListener("click",async()=>{
  const file=input.files&&input.files[0];
  if(!file){status.textContent="Please select the product ZIP file first.";return;}
  if(!window.JSZip){status.textContent="ZIP reader could not load. Refresh and try again.";return;}
- button.disabled=true;
- let overlay=null;
+ button.disabled=true;let overlay=null;
  try{
   const {data:sessionData,error:sessionError}=await db.auth.getSession();
   if(sessionError||!sessionData.session)throw new Error("Admin session expired. Please log in again.");
-  status.textContent="Reading product images from ZIP…";
+  status.textContent="Reading CSV and product images from ZIP…";
   const zip=await JSZip.loadAsync(file);
-  const imageEntries=Object.values(zip.files).filter(entry=>!entry.dir&&/\.(jpe?g|png|webp|gif)$/i.test(entry.name));
+  const entries=Object.values(zip.files).filter(entry=>!entry.dir);
+  const csvEntries=entries.filter(entry=>/\.csv$/i.test(entry.name));
+  if(csvEntries.length!==1)throw new Error(csvEntries.length?"ZIP must contain exactly one CSV file.":"CSV file not found. Add one CSV with product name, brand, description and image_filename columns.");
+  const csvText=await csvEntries[0].async("string");
+  const csvRows=parseImportCSV(csvText);
+  if(!csvRows.length)throw new Error("The product CSV is empty or its header/rows could not be read. Save it as UTF-8 CSV and try again.");
+  const imageEntries=entries.filter(entry=>/\.(jpe?g|png|webp|gif)$/i.test(entry.name));
   if(!imageEntries.length)throw new Error("No JPG, PNG, WEBP or GIF product images found inside this ZIP.");
   const {data:existing,error:existingError}=await db.from("products").select("name,brand");
   if(existingError)throw existingError;
   const existingKeys=new Set((existing||[]).map(p=>String(p.name||"").trim().toLowerCase()+"|"+String(p.brand||"").trim().toLowerCase()));
-  const currentBrands=[...new Set((existing||[]).map(p=>String(p.brand||"").trim()).filter(Boolean))].sort();
-  // Do not use prompt(): it is blocked in the embedded browser. Brands are editable in the preview cards.
-  const defaultBrand=currentBrands[0]||"";
-  const records=[];
-  for(const entry of imageEntries){
-   const blob=await entry.async("blob");
-   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
-   const base=entry.name.split("/").pop().replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").replace(/\s+/g," ").trim();
-   let extractedDescription="";
-   if(window.Tesseract){
-    try{
-     status.textContent="Reading image text "+(records.length+1)+"/"+imageEntries.length+"…";
-     const ocr=await Tesseract.recognize(dataUrl,"eng");
-     extractedDescription=String(ocr.data&&ocr.data.text||"").replace(/\\s+/g," ").trim().slice(0,3000);
-    }catch(ocrError){console.warn("Image text extraction failed:",ocrError);}
-   }
-   records.push({entry,blob,preview:dataUrl,name:"",brand:defaultBrand,description:suggestProductDescription(base),removed:false,filename:entry.name.split("/").pop(),suggestion:base});
+  const records=[],usedImages=new Set();
+  const imageColumnNames=["image_filename","image_file","image","filename","file_name","photo","photo_filename","image_path","photo_url"];
+  for(let index=0;index<csvRows.length;index++){
+   const row=csvRows[index];
+   const name=importColumn(row,["product_name","product_title","title","name","item_name"]);
+   const brand=importColumn(row,["brand","brand_name","manufacturer","company"]);
+   const description=importColumn(row,["description","product_description","details","specification","specifications"]);
+   const imageName=importColumn(row,imageColumnNames);
+   if(!name||!brand)throw new Error("CSV row "+(index+2)+" is missing Product Name or Brand.");
+   if(!imageName)throw new Error("CSV row "+(index+2)+" is missing image_filename. Add the exact image filename for every product.");
+   const entry=findZipImage(zip,imageName);
+   if(!entry)throw new Error("Image not found in ZIP for CSV row "+(index+2)+": "+imageName);
+   if(usedImages.has(entry.name))throw new Error("The same image is assigned to more than one CSV row: "+entry.name);
+   usedImages.add(entry.name);
+   records.push({entry,blob:null,preview:"",name,brand,description,removed:false,filename:entry.name.split("/").pop(),suggestion:name});
+  }
+  if(records.length!==imageEntries.length){
+   const unassigned=imageEntries.filter(entry=>!usedImages.has(entry.name)).map(entry=>entry.name.split("/").pop());
+   if(unassigned.length)console.warn("ZIP images not listed in CSV (will not be imported):",unassigned);
+  }
+  for(let i=0;i<records.length;i++){
+   const record=records[i];record.blob=await record.entry.async("blob");
+   record.preview=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Could not preview "+record.filename));reader.readAsDataURL(record.blob);
+   });
   }
   overlay=document.createElement("div");
   overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);overflow:auto;padding:24px;display:flex;justify-content:center;align-items:flex-start";
   const panel=document.createElement("div");
   panel.style.cssText="background:#fff;color:#222;border-radius:12px;padding:20px;width:min(1100px,100%);margin:auto";
-  const heading=document.createElement("h2");heading.textContent="Preview products — add product titles";panel.appendChild(heading);
-  const info=document.createElement("p");info.textContent="Each image is shown below. Enter the correct Product Name and Brand before importing. Nothing is saved until you click Import Products.";panel.appendChild(info);
+  const heading=document.createElement("h2");heading.textContent="Preview CSV-matched products";panel.appendChild(heading);
+  const info=document.createElement("p");info.textContent=records.length+" CSV products matched to ZIP images. Check the details below. Nothing is saved until you click Import Products.";panel.appendChild(info);
   const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;max-height:65vh;overflow:auto;padding:4px";
-  records.forEach((record,index)=>{
+  records.forEach(record=>{
    const card=document.createElement("div");card.style.cssText="border:1px solid #ddd;border-radius:9px;padding:10px;min-width:0";
    const img=document.createElement("img");img.src=record.preview;img.alt=record.filename;img.style.cssText="width:100%;height:160px;object-fit:contain;background:#f6f6f6;border-radius:6px";
    const filename=document.createElement("div");filename.textContent=record.filename;filename.style.cssText="font-size:12px;color:#666;margin:6px 0;overflow-wrap:anywhere";
-   const nameLabel=document.createElement("label");nameLabel.textContent="Product title";nameLabel.style.cssText="display:block;font-size:13px;margin:8px 0 3px";
-   const nameInput=document.createElement("input");nameInput.type="text";nameInput.placeholder="Enter product name";nameInput.value=record.suggestion;nameInput.style.cssText="width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:5px";
-   nameInput.addEventListener("input",()=>{record.name=nameInput.value.trim();const suggested=suggestProductDescription(record.name);if(suggested&&!record.descriptionEdited){record.description=suggested;descInput.value=suggested;}});record.name=record.suggestion;
-   const brandLabel=document.createElement("label");brandLabel.textContent="Brand";brandLabel.style.cssText="display:block;font-size:13px;margin:8px 0 3px";
-   const brandInput=document.createElement("input");brandInput.type="text";brandInput.placeholder="Enter brand name";brandInput.value=record.brand;brandInput.style.cssText="width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:5px";
-   brandInput.addEventListener("input",()=>record.brand=brandInput.value.trim());
-   const descLabel=document.createElement("label");descLabel.textContent="Product description";descLabel.style.cssText="display:block;font-size:13px;margin:8px 0 3px";
-   const descInput=document.createElement("textarea");descInput.rows=4;descInput.maxLength=3000;descInput.placeholder="A product-specific description will appear here when available. Review and edit before importing.";descInput.value=record.description;descInput.style.cssText="width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:5px;resize:vertical";
-   descInput.addEventListener("input",()=>{record.description=descInput.value.trim();record.descriptionEdited=true;});
-   const removeLabel=document.createElement("label");removeLabel.style.cssText="display:flex;align-items:center;gap:7px;margin-top:10px;font-size:13px";
-   const removeInput=document.createElement("input");removeInput.type="checkbox";removeInput.style.width="auto";removeInput.checked=false;
-   removeInput.addEventListener("change",()=>{record.removed=removeInput.checked;card.style.opacity=record.removed?".45":"1";img.style.filter=record.removed?"grayscale(1)":"";});
-   removeLabel.append(removeInput,document.createTextNode("Remove this image from import"));
-   card.append(img,filename,nameLabel,nameInput,brandLabel,brandInput,descLabel,descInput,removeLabel);grid.appendChild(card);
+   const makeInput=(labelText,value,multiline)=>{
+    const label=document.createElement("label");label.textContent=labelText;label.style.cssText="display:block;font-size:13px;margin:8px 0 3px";
+    const field=document.createElement(multiline?"textarea":"input");if(multiline){field.rows=4;field.maxLength=3000;}else field.type="text";
+    field.value=value;field.style.cssText="width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:5px";
+    field.addEventListener("input",()=>{record[multiline?"description":labelText==="Product title"?"name":"brand"]=field.value.trim();});
+    card.append(label,field);
+   };
+   card.append(img,filename);makeInput("Product title",record.name,false);makeInput("Brand",record.brand,false);makeInput("Product description",record.description,true);grid.appendChild(card);
   });
   panel.appendChild(grid);
   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap";
@@ -610,24 +622,21 @@ $("bulk-import-btn").addEventListener("click",async()=>{
   const closePreview=()=>{if(overlay&&overlay.parentNode)overlay.parentNode.removeChild(overlay);};
   cancel.addEventListener("click",()=>{closePreview();status.textContent="Import cancelled. No products were changed.";});
   submit.addEventListener("click",async()=>{
-   const activeRecords=records.filter(r=>!r.removed);
-   if(!activeRecords.length){alert("All images are marked for removal. Keep at least one image to import.");return;}
-   const missing=activeRecords.filter(r=>!r.name||!r.brand);
-   if(missing.length){alert("Please enter Product Name and Brand for every image kept for import.");return;}
-   const seen=new Set();for(const r of activeRecords){const key=r.name.toLowerCase()+"|"+r.brand.toLowerCase();if(seen.has(key)){alert("Duplicate product title and brand: "+r.name);return;}seen.add(key);}
-   submit.disabled=true;cancel.disabled=true;
+   const missing=records.filter(r=>!r.name||!r.brand);
+   if(missing.length){alert("Please enter Product Name and Brand for every product.");return;}
+   const seen=new Set();
+   for(const r of records){const key=r.name.toLowerCase()+"|"+r.brand.toLowerCase();if(seen.has(key)){alert("Duplicate product title and brand in CSV: "+r.name);return;}seen.add(key);}
+   submit.disabled=true;cancel.disabled=true;closePreview();
    let added=0,skipped=0,failed=0;
-   const removed=records.length-activeRecords.length;
-   closePreview();
-   for(let i=0;i<activeRecords.length;i++){
-    const r=activeRecords[i],key=r.name.toLowerCase()+"|"+r.brand.toLowerCase();
+   for(let i=0;i<records.length;i++){
+    const r=records[i],key=r.name.toLowerCase()+"|"+r.brand.toLowerCase();
     if(existingKeys.has(key)){skipped++;continue;}
     let filePath=null;
     try{
-     status.textContent="Uploading "+(i+1)+"/"+activeRecords.length+" · "+r.name;
+     status.textContent="Uploading "+(i+1)+"/"+records.length+" · "+r.name;
      const sourceFile=new File([r.blob],r.filename,{type:r.blob.type||"image/jpeg"});
      const imageBlob=await prepareUploadImage(sourceFile);
-     filePath="catalogue-"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
+     filePath="zip-import-"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
      const upload=await db.storage.from("product-images").upload(filePath,imageBlob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
      if(upload.error)throw upload.error;
      const {data:publicData}=db.storage.from("product-images").getPublicUrl(filePath);
@@ -637,7 +646,7 @@ $("bulk-import-btn").addEventListener("click",async()=>{
     }catch(e){failed++;status.textContent="Failed "+r.name+": "+(e.message||"Unknown error");}
    }
    await loadProducts();
-   status.textContent="ZIP import finished. Added: "+added+" · Existing products skipped: "+skipped+" · Images removed: "+removed+" · Failed: "+failed+".";
+   status.textContent="ZIP import finished. Added: "+added+" · Existing products skipped: "+skipped+" · Failed: "+failed+". CSV products: "+records.length+".";
   });
  }catch(error){if(overlay&&overlay.parentNode)overlay.parentNode.removeChild(overlay);status.textContent="Import stopped: "+(error.message||"Unknown error");}
  finally{button.disabled=false;}

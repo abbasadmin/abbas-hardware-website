@@ -998,3 +998,226 @@ if (partyUploadButton) {
   }
  });
 }
+
+
+/* Company advertisement video manager with in/out trim points. */
+const adVideoCompany = $("ad-video-company");
+const adVideoDescription = $("ad-video-description");
+const adVideoFile = $("ad-video-file");
+const adVideoPreview = $("ad-video-preview");
+const adVideoStart = $("ad-video-start");
+const adVideoEnd = $("ad-video-end");
+const adVideoEnabled = $("ad-video-enabled");
+const adVideoSave = $("ad-video-save");
+const adVideoStatus = $("ad-video-status");
+const adVideoList = $("ad-video-list");
+const adVideoTrimControls = $("ad-video-trim-controls");
+const adVideoDuration = $("ad-video-duration");
+let adVideoEditingId = null;
+let adVideoDurationSeconds = 0;
+let adVideoObjectUrl = null;
+
+function resetAdVideoForm() {
+ adVideoEditingId = null;
+ adVideoCompany.value = "";
+ adVideoDescription.value = "";
+ adVideoFile.value = "";
+ adVideoStart.value = "0";
+ adVideoEnd.value = "0";
+ adVideoEnabled.checked = false;
+ adVideoPreview.pause();
+ adVideoPreview.removeAttribute("src");
+ adVideoPreview.load();
+ adVideoPreview.style.display = "none";
+ adVideoTrimControls.style.display = "none";
+ adVideoDuration.textContent = "";
+ adVideoSave.textContent = "Save Advertisement Video";
+ if (adVideoObjectUrl) URL.revokeObjectURL(adVideoObjectUrl);
+ adVideoObjectUrl = null;
+}
+function clampAdVideoTime(value) {
+ const n = Number(value);
+ return Number.isFinite(n) ? Math.max(0, Math.min(adVideoDurationSeconds || n, n)) : 0;
+}
+function syncAdVideoTrim() {
+ if (!adVideoPreview.src || !adVideoDurationSeconds) return;
+ const start = clampAdVideoTime(adVideoStart.value);
+ const end = clampAdVideoTime(adVideoEnd.value);
+ adVideoStart.value = start.toFixed(1);
+ adVideoEnd.value = end.toFixed(1);
+ if (end > start) {
+  adVideoPreview.currentTime = start;
+  adVideoDuration.textContent = "Full video: " + adVideoDurationSeconds.toFixed(1) + "s · Selected clip: " + (end-start).toFixed(1) + "s";
+ } else {
+  adVideoDuration.textContent = "End time must be greater than start time.";
+ }
+}
+adVideoFile.addEventListener("change", () => {
+ const file = adVideoFile.files && adVideoFile.files[0];
+ if (!file) return;
+ if (!/^video\/(mp4|webm)$/i.test(file.type) && !/\.(mp4|webm)$/i.test(file.name)) {
+  adVideoStatus.textContent = "Please select an MP4 or WebM video.";
+  adVideoFile.value = "";
+  return;
+ }
+ if (adVideoObjectUrl) URL.revokeObjectURL(adVideoObjectUrl);
+ adVideoObjectUrl = URL.createObjectURL(file);
+ adVideoPreview.src = adVideoObjectUrl;
+ adVideoPreview.style.display = "block";
+ adVideoTrimControls.style.display = "grid";
+ adVideoPreview.onloadedmetadata = () => {
+  adVideoDurationSeconds = Number.isFinite(adVideoPreview.duration) ? adVideoPreview.duration : 0;
+  adVideoStart.value = "0";
+  adVideoEnd.value = adVideoDurationSeconds.toFixed(1);
+  syncAdVideoTrim();
+ };
+ adVideoPreview.ontimeupdate = () => {
+  const end = Number(adVideoEnd.value);
+  if (end > 0 && adVideoPreview.currentTime >= end) adVideoPreview.pause();
+ };
+ adVideoStatus.textContent = "Video ready. Set Start and End time to choose the part to show on the website.";
+});
+[adVideoStart, adVideoEnd].forEach(input => input.addEventListener("change", syncAdVideoTrim));
+async function loadAdVideos() {
+ if (!db || !adVideoList) return;
+ adVideoList.textContent = "Loading advertisement videos…";
+ const {data,error} = await db.from("advertisement_videos").select("*").order("created_at",{ascending:false});
+ if (error) { adVideoList.textContent = "Could not load videos: " + error.message; return; }
+ adVideoList.replaceChildren();
+ if (!data || !data.length) { adVideoList.textContent = "No advertisement videos saved yet."; return; }
+ data.forEach(item => {
+  const row = document.createElement("div");
+  row.className = "adminrow";
+  row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap";
+  const details = document.createElement("div");
+  const title = document.createElement("strong");
+  title.textContent = item.company_name + (item.enabled ? " · ON WEBSITE" : " · Hidden");
+  const meta = document.createElement("p");
+  meta.className = "muted";
+  meta.textContent = "Clip: " + Number(item.start_seconds).toFixed(1) + "s – " + Number(item.end_seconds).toFixed(1) + "s" + (item.description ? " · " + item.description : "");
+  details.append(title,meta);
+  const actions = document.createElement("div");
+  actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+  const edit = document.createElement("button");
+  edit.type = "button"; edit.className = "secondary"; edit.textContent = "Edit / Trim";
+  edit.onclick = () => {
+   adVideoEditingId = item.id;
+   adVideoCompany.value = item.company_name || "";
+   adVideoDescription.value = item.description || "";
+   adVideoStart.value = Number(item.start_seconds || 0).toFixed(1);
+   adVideoEnd.value = Number(item.end_seconds || 0).toFixed(1);
+   adVideoEnabled.checked = !!item.enabled;
+   adVideoFile.value = "";
+   adVideoPreview.pause();
+   adVideoPreview.src = db.storage.from("product-images").getPublicUrl(item.storage_path).data.publicUrl;
+   adVideoPreview.style.display = "block";
+   adVideoTrimControls.style.display = "grid";
+   adVideoPreview.onloadedmetadata = () => {
+    adVideoDurationSeconds = adVideoPreview.duration || 0;
+    adVideoPreview.currentTime = clampAdVideoTime(adVideoStart.value);
+    syncAdVideoTrim();
+   };
+   adVideoPreview.ontimeupdate = () => {
+    const end = Number(adVideoEnd.value);
+    if (end > 0 && adVideoPreview.currentTime >= end) adVideoPreview.pause();
+   };
+   adVideoSave.textContent = "Update Advertisement Video";
+   adVideoStatus.textContent = "Edit the trim points and save. Select a new file only if you want to replace the video.";
+   document.getElementById("advertisement-video-panel").scrollIntoView({behavior:"smooth"});
+  };
+  const toggle = document.createElement("button");
+  toggle.type = "button"; toggle.className = "secondary"; toggle.textContent = item.enabled ? "Hide" : "Show";
+  toggle.onclick = async () => {
+   toggle.disabled = true;
+   if (!item.enabled) {
+    const off = await db.from("advertisement_videos").update({enabled:false}).neq("id",item.id);
+    if (off.error) { adVideoStatus.textContent = "Could not switch off other videos: " + off.error.message; toggle.disabled=false; return; }
+   }
+   const changed = await db.from("advertisement_videos").update({enabled:!item.enabled}).eq("id",item.id);
+   if (changed.error) adVideoStatus.textContent = "Update failed: " + changed.error.message;
+   else adVideoStatus.textContent = item.enabled ? "Video hidden from website." : "This company video is now selected for the website.";
+   await loadAdVideos();
+  };
+  const del = document.createElement("button");
+  del.type = "button"; del.className = "danger"; del.textContent = "Delete";
+  del.onclick = async () => {
+   if (!confirm("Delete this advertisement video permanently?")) return;
+   del.disabled = true;
+   const removed = await db.storage.from("product-images").remove([item.storage_path]);
+   if (removed.error) { adVideoStatus.textContent = "File delete failed: " + removed.error.message; del.disabled=false; return; }
+   const deleted = await db.from("advertisement_videos").delete().eq("id",item.id);
+   if (deleted.error) { adVideoStatus.textContent = "Record delete failed: " + deleted.error.message; return; }
+   adVideoStatus.textContent = "Advertisement video deleted.";
+   await loadAdVideos();
+  };
+  actions.append(edit,toggle,del);
+  row.append(details,actions);
+  adVideoList.append(row);
+ });
+}
+adVideoSave.addEventListener("click", async () => {
+ const company = adVideoCompany.value.trim();
+ const description = adVideoDescription.value.trim();
+ const file = adVideoFile.files && adVideoFile.files[0];
+ if (!company) { adVideoStatus.textContent = "Enter the company name."; return; }
+ if (!adVideoEditingId && !file) { adVideoStatus.textContent = "Select an MP4 or WebM video first."; return; }
+ const start = Number(adVideoStart.value), end = Number(adVideoEnd.value);
+ if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) { adVideoStatus.textContent = "End time must be greater than Start time."; return; }
+ if (adVideoDurationSeconds && end > adVideoDurationSeconds + .1) { adVideoStatus.textContent = "End time cannot exceed the video duration."; return; }
+ adVideoSave.disabled = true;
+ adVideoStatus.textContent = "Saving advertisement video…";
+ try {
+  const {data:sessionData,error:sessionError} = await db.auth.getSession();
+  if (sessionError || !sessionData || !sessionData.session) throw new Error("Admin session expired. Please sign in again.");
+  let storagePath = null;
+  if (file) {
+   if (file.size > 250 * 1024 * 1024) throw new Error("Video is over 250 MB. Please compress it and try again.");
+   const ext = file.name.toLowerCase().endsWith(".webm") ? "webm" : "mp4";
+   const safe = company.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "company";
+   storagePath = "advertisements/videos/" + Date.now() + "-" + Math.random().toString(36).slice(2,10) + "-" + safe + "." + ext;
+   if (!window.tus || typeof window.tus.Upload !== "function") throw new Error("Resumable upload library did not load. Refresh and try again.");
+   const projectRef = new URL(window.SUPABASE_URL).hostname.split(".")[0];
+   const mime = ext === "webm" ? "video/webm" : "video/mp4";
+   await new Promise((resolve,reject) => {
+    const upload = new window.tus.Upload(file,{
+     endpoint:"https://" + projectRef + ".storage.supabase.co/storage/v1/upload/resumable",
+     retryDelays:[0,3000,5000,10000,20000],
+     headers:{authorization:"Bearer "+sessionData.session.access_token,apikey:window.SUPABASE_ANON_KEY},
+     uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,chunkSize:6*1024*1024,
+     metadata:{bucketName:"product-images",objectName:storagePath,contentType:mime,cacheControl:"3600"},
+     onError:reject,
+     onProgress:(sent,total)=>{adVideoStatus.textContent="Uploading video… "+Math.floor(sent/total*100)+"%";},
+     onSuccess:resolve
+    });
+    upload.findPreviousUploads().then(previous=>{if(previous.length)upload.resumeFromPreviousUpload(previous[0]);upload.start();}).catch(reject);
+   });
+  }
+  if (adVideoEnabled.checked) {
+   const off = await db.from("advertisement_videos").update({enabled:false}).neq("id",adVideoEditingId || "00000000-0000-0000-0000-000000000000");
+   if (off.error) throw off.error;
+  }
+  const values = {company_name:company,description,start_seconds:start,end_seconds:end,enabled:adVideoEnabled.checked};
+  let result;
+  if (adVideoEditingId) {
+   if (storagePath) {
+    const old = await db.from("advertisement_videos").select("storage_path").eq("id",adVideoEditingId).single();
+    if (old.error) throw old.error;
+    values.storage_path = storagePath;
+    result = await db.from("advertisement_videos").update(values).eq("id",adVideoEditingId);
+    if (!result.error) await db.storage.from("product-images").remove([old.data.storage_path]);
+   } else result = await db.from("advertisement_videos").update(values).eq("id",adVideoEditingId);
+  } else {
+   values.storage_path = storagePath;
+   result = await db.from("advertisement_videos").insert(values);
+  }
+  if (result.error) {
+   if (storagePath) await db.storage.from("product-images").remove([storagePath]);
+   throw result.error;
+  }
+  adVideoStatus.textContent = "Advertisement video saved successfully.";
+  resetAdVideoForm();
+  await loadAdVideos();
+ } catch (error) {
+  adVideoStatus.textContent = "Save failed: " + (error.message || "Please try again.");
+ } finally { adVideoSave.disabled = false; }
+});

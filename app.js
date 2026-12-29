@@ -1,9 +1,34 @@
 document.getElementById("year").textContent = new Date().getFullYear();
+
+async function loadCompanyAdvertisement(db) {
+ try {
+  const {data,error}=await db.from("advertisement_videos").select("company_name,description,storage_path,start_seconds,end_seconds").eq("enabled",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(error||!data)return;
+  const url=db.storage.from("product-images").getPublicUrl(data.storage_path).data.publicUrl;
+  const host=document.querySelector(".hero") || document.querySelector("main") || document.body;
+  const section=document.createElement("section");
+  section.className="company-ad-video";
+  section.style.cssText="max-width:1120px;margin:22px auto;padding:0 20px";
+  const heading=document.createElement("h2");
+  heading.textContent=data.company_name+" · Advertisement";
+  heading.style.cssText="font-size:clamp(18px,3vw,24px);margin:0 0 10px;color:#102b43";
+  const video=document.createElement("video");
+  video.src=url;video.controls=true;video.autoplay=true;video.muted=true;video.playsInline=true;video.preload="metadata";
+  video.style.cssText="display:block;width:100%;max-height:520px;object-fit:contain;background:#080808;border-radius:12px";
+  const start=Math.max(0,Number(data.start_seconds)||0),end=Number(data.end_seconds)||0;
+  video.addEventListener("loadedmetadata",()=>{video.currentTime=Math.min(start,Math.max(0,video.duration-.1));video.play().catch(()=>{});});
+  video.addEventListener("timeupdate",()=>{if(end>start&&video.currentTime>=end){video.pause();video.currentTime=start;}});
+  const desc=document.createElement("p");desc.textContent=data.description||"";desc.style.cssText="color:#64748b;margin:8px 0 0";
+  section.append(heading,video);if(data.description)section.append(desc);
+  host.parentNode.insertBefore(section,host);
+ } catch (_) {}
+}
 const configured = window.SUPABASE_URL && !window.SUPABASE_URL.includes("PASTE_") && window.SUPABASE_ANON_KEY && !window.SUPABASE_ANON_KEY.includes("PASTE_");
 const list = document.getElementById("product-list");
 if (!configured) { list.innerHTML = '<p class="empty">Product catalogue is being set up. Please contact Abbas Hardware for current prices.</p>'; }
 else {
  const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+ void loadCompanyAdvertisement(db);
  fetchCatalogueProducts(db,"id,name,brand,category,description,price,discount_percent,photo_url,stock_status").then(({data,error})=>{
   if(error){list.textContent="Catalogue temporarily unavailable.";return;}
   if(!data || !data.length){list.innerHTML='<p class="empty">Products will be added soon.</p>';return;}

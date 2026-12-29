@@ -688,7 +688,11 @@ function showPdfDraft(){
   const include=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=true;check.style.width="auto";check.onchange=()=>x.include=check.checked;include.append(check,document.createTextNode(" Include page "+x.page));fields.append(include);
   [["Product name","name",120],["Brand","brand",100],["Description","description",3000],["Size","size",120],["Colour","colour",120],["Material","material",120],["Finish","finish",120]].forEach(([label,key,max])=>{const wrap=document.createElement("label");wrap.textContent=label;const el=key==="description"?document.createElement("textarea"):document.createElement("input");if(key==="description")el.rows=3;el.maxLength=max;el.value=x[key]||"";el.placeholder=label+" (leave blank if not shown in PDF)";el.oninput=()=>x[key]=el.value;wrap.append(el);fields.append(wrap);});
   const stockWrap=document.createElement("label");stockWrap.textContent="Stock status (required)";const stock=document.createElement("select");[["","Choose stock status"],["in_stock","In Stock"],["out_of_stock","Out of Stock"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;stock.append(option);});stock.value=x.stockStatus||"";stock.onchange=()=>x.stockStatus=stock.value;stockWrap.append(stock);fields.append(stockWrap);
-  const hint=document.createElement("small");hint.textContent=x.ocr?"Scanned page · OCR text (please verify)":"Extracted PDF text (please verify)";fields.append(hint);card.append(img,fields);pdfPreview.append(card);
+  const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px";
+  const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Edit product";edit.onclick=()=>{const first=fields.querySelector("input,textarea");if(first){first.focus();first.scrollIntoView({behavior:"smooth",block:"center"});}};
+  const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="Remove product";remove.onclick=()=>{if(!confirm("Remove this product from the import preview?"))return;URL.revokeObjectURL(x.url);pdfDraft=pdfDraft.filter(item=>item!==x);showPdfDraft();};
+  actions.append(edit,remove);
+  const hint=document.createElement("small");hint.textContent=x.ocr?"Scanned page · OCR text (please verify)":"Extracted PDF text (please verify)";fields.append(hint,actions);card.append(img,fields);pdfPreview.append(card);
  });
  const save=document.createElement("button");save.type="button";save.textContent="Import selected products";save.onclick=()=>void savePdfDraft(save);pdfPreview.append(save);
 }
@@ -697,14 +701,11 @@ async function savePdfDraft(button){
  if(!items.length){status.textContent="Select at least one page.";return;}
  if(items.some(x=>!x.name.trim()||!x.brand.trim())){status.textContent="Every selected page needs a Product name and Brand.";return;}
  if(items.some(x=>!x.stockStatus)){status.textContent="Choose In Stock or Out of Stock for every selected product.";return;}
- button.disabled=true;let added=0,skipped=0,failed=0;
+ button.disabled=true;let added=0,failed=0;
  try{
   const {data:session,error:sessionError}=await db.auth.getSession();if(sessionError||!session.session)throw new Error("Admin session expired. Please log in again.");
-  const {data:existing,error}=await db.from("products").select("name,brand");if(error)throw error;
-  const known=new Set((existing||[]).map(p=>String(p.name||"").trim().toLowerCase()+"|"+String(p.brand||"").trim().toLowerCase()));
   for(let i=0;i<items.length;i++){
-   const x=items[i],key=x.name.trim().toLowerCase()+"|"+x.brand.trim().toLowerCase();
-   if(known.has(key)){skipped++;continue;}
+   const x=items[i];
    let path=null;
    try{
     status.textContent="Importing "+(i+1)+"/"+items.length+": "+x.name;
@@ -717,7 +718,7 @@ async function savePdfDraft(button){
     known.add(key);added++;
    }catch(e){failed++;status.textContent="Page "+x.page+" failed: "+(e.message||"Unknown error");}
   }
-  await loadProducts();status.textContent="PDF import finished · Added: "+added+" · Duplicates skipped: "+skipped+" · Failed: "+failed+".";
+  await loadProducts();status.textContent="PDF import finished · Added: "+added+" · Failed: "+failed+".";
   if(added||skipped)clearPdfDraft();
  }catch(e){status.textContent="PDF import stopped: "+(e.message||"Unknown error");}
  finally{button.disabled=false;}

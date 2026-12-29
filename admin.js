@@ -654,11 +654,18 @@ $("bulk-import-btn").addEventListener("click",async()=>{
 
 // PDF product import with editable preview and OCR fallback for scanned pages.
 function pdfPageProductDetails(content,pageNo){
- const lines=(content.items||[]).map(x=>String(x.str||"").replace(/\s+/g," ").trim()).filter(Boolean);
- const clean=lines.filter(x=>x.length>=4&&x.length<=120&&!/^www\.|^https?:|^page \d+|^catalogue$/i.test(x)&&!/^(?:sku|code|mrp|price|₹)\b/i.test(x));
- const name=clean.find(x=>/[a-z]{3,}/i.test(x))||"";
+ const lines=(content.items||[]).map(x=>String(x.str||"").replace(/\\s+/g," ").trim()).filter(Boolean);
+ const joined=lines.join(" \\n ");
+ const clean=lines.filter(x=>x.length>=3&&x.length<=160&&!/^www\\.|^https?:|^page \\d+|^catalogue$/i.test(x)&&!/^(?:sku|code|mrp|price|₹)\\b/i.test(x));
+ const name=clean.find(x=>/[a-z]{3,}/i.test(x)&&!/(size|colour|color|material|finish|specification|catalogue|description)/i.test(x))||"";
+ const pick=(patterns)=>{for(const re of patterns){const m=joined.match(re);if(m&&m[1])return m[1].replace(/\\s+/g," ").trim().slice(0,120);}return "";};
+ const size=pick([/(?:size|length|width|height|dimension|dimensions)\\s*[:：-]\\s*([a-z0-9 .×x-]{1,60})/i,/(\\b\\d+(?:\\.\\d+)?\\s*(?:mm|cm|inch|inches|in\\.?|ft)\\b)/i]);
+ const colour=pick([/(?:colour|color)\\s*[:：-]\\s*([a-z ,/&-]{2,60})/i]);
+ const material=pick([/(?:material|made of)\\s*[:：-]\\s*([a-z0-9 ,/&-]{2,60})/i]);
+ const finish=pick([/(?:finish)\\s*[:：-]\\s*([a-z0-9 ,/&-]{2,60})/i]);
  const useful=clean.filter(x=>x!==name&&x.length>=24);
- return {name,description:suggestProductDescription(name)||(useful.slice(0,5).join(" ").slice(0,1200))};
+ const description=suggestProductDescription(name)||(useful.slice(0,6).join(" ").slice(0,1200));
+ return {name,description,size,colour,material,finish};
 }
 const pdfPreview=document.createElement("div");
 pdfPreview.id="bulk-pdf-preview";pdfPreview.style.cssText="display:grid;gap:12px;margin-top:14px";
@@ -674,7 +681,7 @@ function showPdfDraft(){
   const img=document.createElement("img");img.src=x.url;img.alt="PDF page "+x.page;img.style.cssText="width:100%;max-height:140px;object-fit:contain";
   const fields=document.createElement("div");fields.style.cssText="display:grid;gap:7px;min-width:0";
   const include=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=true;check.style.width="auto";check.onchange=()=>x.include=check.checked;include.append(check,document.createTextNode(" Include page "+x.page));fields.append(include);
-  [["Product name","name",120],["Brand","brand",100],["Description","description",3000]].forEach(([label,key,max])=>{const wrap=document.createElement("label");wrap.textContent=label;const el=key==="description"?document.createElement("textarea"):document.createElement("input");if(key==="description")el.rows=3;el.maxLength=max;el.value=x[key]||"";el.placeholder=label;el.oninput=()=>x[key]=el.value;wrap.append(el);fields.append(wrap);});
+  [["Product name","name",120],["Brand","brand",100],["Description","description",3000],["Size","size",120],["Colour","colour",120],["Material","material",120],["Finish","finish",120]].forEach(([label,key,max])=>{const wrap=document.createElement("label");wrap.textContent=label;const el=key==="description"?document.createElement("textarea"):document.createElement("input");if(key==="description")el.rows=3;el.maxLength=max;el.value=x[key]||"";el.placeholder=label+" (leave blank if not shown in PDF)";el.oninput=()=>x[key]=el.value;wrap.append(el);fields.append(wrap);});
   const hint=document.createElement("small");hint.textContent=x.ocr?"Scanned page · OCR text (please verify)":"Extracted PDF text (please verify)";fields.append(hint);card.append(img,fields);pdfPreview.append(card);
  });
  const save=document.createElement("button");save.type="button";save.textContent="Import selected products";save.onclick=()=>void savePdfDraft(save);pdfPreview.append(save);
@@ -698,7 +705,7 @@ async function savePdfDraft(button){
     path="catalogue-pdf-"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
     const up=await db.storage.from("product-images").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});if(up.error)throw up.error;
     const {data:pub}=db.storage.from("product-images").getPublicUrl(path);
-    const ins=await db.from("products").insert({name:x.name.trim(),brand:x.brand.trim(),category:"Hardware",description:x.description.trim()||"Please contact Abbas Hardware for product specifications, sizes and finishes.",price:0,discount_percent:0,photo_url:pub.publicUrl,stock_status:"in_stock"});
+    const ins=await db.from("products").insert({name:x.name.trim(),brand:x.brand.trim(),category:"Hardware",description:[x.description.trim(),x.size?"Size: "+x.size+".":"",x.colour?"Colour: "+x.colour+".":"",x.material?"Material: "+x.material+".":"",x.finish?"Finish: "+x.finish+"."":""].filter(Boolean).join(" ").slice(0,3000)||"Please contact Abbas Hardware for product specifications, sizes and finishes.",price:0,discount_percent:0,photo_url:pub.publicUrl,stock_status:"in_stock"});
     if(ins.error){await db.storage.from("product-images").remove([path]);throw ins.error;}
     known.add(key);added++;
    }catch(e){failed++;status.textContent="Page "+x.page+" failed: "+(e.message||"Unknown error");}
@@ -736,7 +743,7 @@ $("bulk-pdf-import-btn").addEventListener("click",async()=>{
    await page.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
    const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.82));c.width=0;c.height=0;if(!blob)throw new Error("Could not render page "+n);
    const searchable=(raw+" "+details.name).toLowerCase(),matches=brands.filter(b=>searchable.includes(b.toLowerCase()));
-   pdfDraft.push({page:n,name:details.name,brand:matches.length===1?matches[0]:"",description:details.description,blob,url:URL.createObjectURL(blob),ocr,include:true});
+   pdfDraft.push({page:n,name:details.name,brand:matches.length===1?matches[0]:"",description:details.description,size:details.size,colour:details.colour,material:details.material,finish:details.finish,blob,url:URL.createObjectURL(blob),ocr,include:true});
   }
   showPdfDraft();status.textContent="Preview ready. Edit product details and choose pages. Nothing has been saved yet.";
  }catch(e){clearPdfDraft();status.textContent="PDF preview failed: "+(e.message||"Unknown error");}

@@ -575,6 +575,7 @@ $("bulk-import-btn").addEventListener("click",async()=>{
    const name=importColumn(row,["product_name","product_title","title","name","item_name"]);
    const brand=importColumn(row,["brand","brand_name","manufacturer","company"]);
    const description=importColumn(row,["description","product_description","details","specification","specifications"]);
+   const category=importColumn(row,["category","product_category","type"]) || "Hardware";
    const imageName=importColumn(row,imageColumnNames);
    if(!name||!brand)throw new Error("CSV row "+(index+2)+" is missing Product Name or Brand.");
    if(!imageName)throw new Error("CSV row "+(index+2)+" is missing image_filename. Add the exact image filename for every product.");
@@ -582,7 +583,7 @@ $("bulk-import-btn").addEventListener("click",async()=>{
    if(!entry)throw new Error("Image not found in ZIP for CSV row "+(index+2)+": "+imageName);
    if(usedImages.has(entry.name))throw new Error("The same image is assigned to more than one CSV row: "+entry.name);
    usedImages.add(entry.name);
-   records.push({entry,blob:null,preview:"",name,brand,description,removed:false,filename:entry.name.split("/").pop(),suggestion:name});
+   records.push({entry,blob:null,preview:"",name,brand,category,description,removed:false,filename:entry.name.split("/").pop(),suggestion:name});
   }
   if(records.length!==imageEntries.length){
    const unassigned=imageEntries.filter(entry=>!usedImages.has(entry.name)).map(entry=>entry.name.split("/").pop());
@@ -640,7 +641,7 @@ $("bulk-import-btn").addEventListener("click",async()=>{
      const upload=await db.storage.from("product-images").upload(filePath,imageBlob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
      if(upload.error)throw upload.error;
      const {data:publicData}=db.storage.from("product-images").getPublicUrl(filePath);
-     const inserted=await db.from("products").insert({name:r.name,brand:r.brand,category:"Hardware",description:r.description||"",price:0,discount_percent:0,photo_url:publicData.publicUrl,stock_status:"in_stock"});
+     const inserted=await db.from("products").insert({name:r.name,brand:r.brand,category:r.category||"Hardware",description:r.description||"",price:0,discount_percent:0,photo_url:publicData.publicUrl,stock_status:"in_stock"});
      if(inserted.error){await db.storage.from("product-images").remove([filePath]);throw inserted.error;}
      existingKeys.add(key);added++;
     }catch(e){failed++;status.textContent="Failed "+r.name+": "+(e.message||"Unknown error");}

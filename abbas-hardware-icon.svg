@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#101b28"/>
-  <rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#d8ad5b" stroke-width="2"/>
-  <path d="M15 47 25 17h7l10 30h-8l-2-7H24l-2 7zm11-14h4l-2-8z" fill="#f4ead6"/>
-  <path d="M43 18h6v29h-6z" fill="#d8ad5b"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Abbas Hardware AH logo</title>
+  <rect width="64" height="64" rx="13" fill="#101b28"/>
+  <rect x="3.5" y="3.5" width="57" height="57" rx="10" fill="none" stroke="#d8ad5b" stroke-width="2"/>
+  <path d="M10 45 19.5 18h7L36 45h-7l-1.8-5.8h-9L16.2 45zm10-11.5h5.5l-2.8-8.8z" fill="#f4ead6"/>
+  <path d="M36 18h6.5v10.2h8V18H57v27h-6.5V34h-8v11H36z" fill="#d8ad5b"/>
 </svg>

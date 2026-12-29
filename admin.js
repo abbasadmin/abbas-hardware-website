@@ -1108,6 +1108,7 @@ async function loadAdVideos() {
    adVideoEnd.value = Number(item.end_seconds || 0).toFixed(1);
    adVideoEnabled.checked = !!item.enabled;
    adVideoFile.value = "";
+   adVideoDurationSeconds = 0;
    adVideoPreview.pause();
    adVideoPreview.src = db.storage.from("product-images").getPublicUrl(item.storage_path).data.publicUrl;
    adVideoPreview.style.display = "block";
@@ -1203,9 +1204,9 @@ adVideoSave.addEventListener("click", async () => {
     const old = await db.from("advertisement_videos").select("storage_path").eq("id",adVideoEditingId).single();
     if (old.error) throw old.error;
     values.storage_path = storagePath;
-    result = await db.from("advertisement_videos").update(values).eq("id",adVideoEditingId);
+    result = await db.from("advertisement_videos").update(values).eq("id",adVideoEditingId).select("id").single();
     if (!result.error) await db.storage.from("product-images").remove([old.data.storage_path]);
-   } else result = await db.from("advertisement_videos").update(values).eq("id",adVideoEditingId);
+   } else result = await db.from("advertisement_videos").update(values).eq("id",adVideoEditingId).select("id").single();
   } else {
    values.storage_path = storagePath;
    result = await db.from("advertisement_videos").insert(values);

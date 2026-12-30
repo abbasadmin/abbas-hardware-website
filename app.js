@@ -2,25 +2,42 @@ document.getElementById("year").textContent = new Date().getFullYear();
 
 async function loadCompanyAdvertisement(db) {
  try {
-  const {data,error}=await db.from("advertisement_videos").select("company_name,description,storage_path,start_seconds,end_seconds").eq("enabled",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
-  if(error||!data)return;
-  const url=db.storage.from("product-images").getPublicUrl(data.storage_path).data.publicUrl;
-  const host=document.querySelector(".hero") || document.querySelector("main") || document.body;
+  const {data,error}=await db.from("advertisement_videos").select("id,company_name,description,storage_path,start_seconds,end_seconds,created_at").eq("enabled",true).order("created_at",{ascending:false}).limit(30);
+  if(error||!data||!data.length)return;
   const section=document.createElement("section");
-  section.className="company-ad-video";
-  section.style.cssText="max-width:1120px;margin:22px auto;padding:0 20px";
+  section.id="our-videos";
+  section.className="section home-videos-section";
   const heading=document.createElement("h2");
-  heading.textContent=data.company_name+" · Advertisement";
-  heading.style.cssText="font-size:clamp(18px,3vw,24px);margin:0 0 10px;color:#102b43";
-  const video=document.createElement("video");
-  video.src=url;video.controls=true;video.autoplay=true;video.muted=true;video.playsInline=true;video.preload="metadata";
-  video.style.cssText="display:block;width:100%;max-height:520px;object-fit:contain;background:#080808;border-radius:12px";
-  const start=Math.max(0,Number(data.start_seconds)||0),end=Number(data.end_seconds)||0;
-  video.addEventListener("loadedmetadata",()=>{video.currentTime=Math.min(start,Math.max(0,video.duration-.1));video.play().catch(()=>{});});
-  video.addEventListener("timeupdate",()=>{if(end>start&&video.currentTime>=end){video.pause();video.currentTime=start;}});
-  const desc=document.createElement("p");desc.textContent=data.description||"";desc.style.cssText="color:#64748b;margin:8px 0 0";
-  section.append(heading,video);if(data.description)section.append(desc);
-  host.parentNode.insertBefore(section,host);
+  heading.textContent="Our Videos";
+  const intro=document.createElement("p");
+  intro.className="muted";
+  intro.textContent="Explore our latest product and company videos.";
+  const rail=document.createElement("div");
+  rail.className="home-videos-rail";
+  data.forEach(item=>{
+   const card=document.createElement("article");
+   card.className="home-video-card";
+   const video=document.createElement("video");
+   video.controls=true;video.playsInline=true;video.preload="metadata";
+   video.setAttribute("aria-label",(item.company_name||"Abbas Hardware")+" video");
+   video.src=db.storage.from("product-images").getPublicUrl(item.storage_path).data.publicUrl;
+   video.addEventListener("loadedmetadata",()=>{
+    const start=Math.max(0,Number(item.start_seconds)||0);
+    if(Number.isFinite(video.duration))video.currentTime=Math.min(start,Math.max(0,video.duration-.1));
+   });
+   video.addEventListener("timeupdate",()=>{
+    const start=Math.max(0,Number(item.start_seconds)||0),end=Number(item.end_seconds)||0;
+    if(end>start&&video.currentTime>=end){video.pause();video.currentTime=Math.min(start,Math.max(0,video.duration-.1));}
+   });
+   const title=document.createElement("h3");
+   title.textContent=item.company_name||"Abbas Hardware";
+   card.append(video,title);
+   if(item.description){const desc=document.createElement("p");desc.textContent=item.description;card.append(desc);}
+   rail.append(card);
+  });
+  section.append(heading,intro,rail);
+  const products=document.getElementById("products");
+  if(products)products.after(section);else document.querySelector("main")?.append(section);
  } catch (_) {}
 }
 const configured = window.SUPABASE_URL && !window.SUPABASE_URL.includes("PASTE_") && window.SUPABASE_ANON_KEY && !window.SUPABASE_ANON_KEY.includes("PASTE_");

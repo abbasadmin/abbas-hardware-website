@@ -317,6 +317,132 @@ $("product-form").addEventListener("submit", async e => {
  loadProducts();
 });
 
+// Single and multiple product photo upload modes.
+const multiPhotoInput = $("multiple-product-photos");
+const multiPhotoCards = $("multiple-photo-cards");
+const multiPhotoPanel = $("multiple-photo-panel");
+const multiPhotoStatus = $("multiple-photo-status");
+const multiSaveButton = $("save-multiple-products");
+const uploadModeBox = document.querySelector(".product-upload-mode");
+const singleModeButton = $("single-photo-mode");
+const multipleModeButton = $("multiple-photo-mode");
+
+function setProductPhotoMode(mode) {
+ const multi = mode === "multiple";
+ [...$("product-form").children].forEach(child => {
+  if (child !== uploadModeBox) child.hidden = multi;
+ });
+ multiPhotoPanel.hidden = !multi;
+ singleModeButton.disabled = !multi;
+ multipleModeButton.disabled = multi;
+ if (!multi) {
+  multiPhotoInput.value = "";
+  multiPhotoCards.replaceChildren();
+  multiPhotoStatus.textContent = "";
+ }
+}
+singleModeButton.addEventListener("click", () => setProductPhotoMode("single"));
+multipleModeButton.addEventListener("click", () => setProductPhotoMode("multiple"));
+
+multiPhotoInput.addEventListener("change", () => {
+ const files = [...(multiPhotoInput.files || [])];
+ multiPhotoCards.replaceChildren();
+ multiPhotoStatus.textContent = "";
+ if (!files.length) return;
+ files.forEach((file, index) => {
+  const card = document.createElement("fieldset");
+  card.style.cssText = "display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;margin:12px 0;padding:12px;border:1px solid #d1d5db;border-radius:8px";
+  const image = document.createElement("img");
+  image.src = URL.createObjectURL(file);
+  image.alt = file.name;
+  image.style.cssText = "width:100px;height:100px;object-fit:contain;background:#f8fafc;border-radius:6px";
+  card.append(image);
+  const fields = document.createElement("div");
+  fields.style.cssText = "display:grid;gap:7px;min-width:0";
+  const makeInput = (labelText, type, value, required = false) => {
+   const label = document.createElement("label");
+   label.textContent = labelText;
+   const input = document.createElement(type === "textarea" ? "textarea" : "input");
+   if (type !== "textarea") input.type = type;
+   input.value = value || "";
+   input.required = required;
+   if (type === "number") { input.min = "0"; input.step = "0.01"; }
+   input.style.marginTop = "4px";
+   label.append(input);
+   fields.append(label);
+   return input;
+  };
+  const name = makeInput("Product name", "text", file.name.replace(/\.[^.]+$/, ""), true);
+  const brand = makeInput("Brand", "text", "", false);
+  const category = makeInput("Category", "text", "", false);
+  const description = makeInput("Description", "textarea", "", false);
+  const price = makeInput("Price (₹)", "number", "", true);
+  const discount = makeInput("Discount (%)", "number", "0", false);
+  const stockLabel = document.createElement("label");
+  stockLabel.textContent = "Stock availability";
+  const stock = document.createElement("select");
+  stock.innerHTML = '<option value="in_stock">In Stock</option><option value="out_of_stock">Out of Stock</option>';
+  stockLabel.append(stock);
+  fields.append(stockLabel);
+  card.append(fields);
+  card._productFields = {file,name,brand,category,description,price,discount,stock};
+  multiPhotoCards.append(card);
+ });
+ multiPhotoStatus.textContent = files.length + " photo(s) selected. Check each product's details before saving.";
+});
+
+multiSaveButton.addEventListener("click", async () => {
+ const cards = [...multiPhotoCards.children];
+ if (!cards.length) { multiPhotoStatus.textContent = "Select one or more photos first."; return; }
+ const rows = cards.map(card => card._productFields);
+ const invalid = rows.findIndex(f => !f.name.value.trim() || !f.price.value.trim() || !Number.isFinite(Number(f.price.value)) || Number(f.price.value) < 0);
+ if (invalid >= 0) {
+  multiPhotoStatus.textContent = "Enter a product name and valid price for photo " + (invalid + 1) + ".";
+  rows[invalid].name.focus();
+  return;
+ }
+ multiSaveButton.disabled = true;
+ let saved = 0;
+ try {
+  for (let i = 0; i < rows.length; i++) {
+   const f = rows[i];
+   multiPhotoStatus.textContent = "Preparing and uploading photo " + (i + 1) + " of " + rows.length + "…";
+   const blob = await prepareUploadImage(f.file);
+   const extPath = Date.now() + "-" + Math.random().toString(36).slice(2) + ".jpg";
+   const uploaded = await db.storage.from("product-images").upload(extPath, blob, {
+    contentType: "image/jpeg", cacheControl: "3600", upsert: false
+   });
+   if (uploaded.error) throw new Error("Photo " + (i + 1) + " upload failed: " + uploaded.error.message);
+   const publicUrl = db.storage.from("product-images").getPublicUrl(extPath).data.publicUrl;
+   const item = {
+    name: f.name.value.trim(),
+    brand: f.brand.value.trim(),
+    category: f.category.value.trim(),
+    description: f.description.value.trim(),
+    price: Number(f.price.value),
+    discount_percent: Math.max(0, Math.min(100, Number(f.discount.value) || 0)),
+    photo_url: publicUrl,
+    stock_status: f.stock.value
+   };
+   const inserted = await db.from("products").insert(item);
+   if (inserted.error) {
+    await db.storage.from("product-images").remove([extPath]);
+    throw new Error("Photo " + (i + 1) + " product save failed: " + inserted.error.message);
+   }
+   saved++;
+  }
+  multiPhotoStatus.textContent = "Successfully added " + saved + " products.";
+  multiPhotoInput.value = "";
+  multiPhotoCards.replaceChildren();
+  await loadProducts();
+ } catch (error) {
+  multiPhotoStatus.textContent = saved + " product(s) saved. " + (error.message || "Upload failed.") + " You can retry the remaining photos.";
+  await loadProducts();
+ } finally {
+  multiSaveButton.disabled = false;
+ }
+});
+
 // Clear form
 $("cancel-edit").onclick = clearForm;
 

@@ -482,3 +482,7 @@ textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #
 .home-video-card h3{margin:12px 14px 5px;font-size:16px;color:#172b3c}
 .home-video-card p{margin:0 14px 14px;color:#64748b;font-size:13px;line-height:1.5}
 @media(max-width:700px){.home-videos-rail{grid-auto-columns:minmax(82%,82%);gap:12px}.home-video-card{border-radius:8px}}
+
+
+/* Homepage video search */
+.video-search{display:block;width:min(100%,560px);min-height:46px;margin:18px 0 16px;padding:12px 14px;border:1px solid #405164;border-radius:7px;background:#172636;color:#edf2f6;font:inherit}.video-search:focus{outline:2px solid #d8ad5b;outline-offset:2px}.home-video-card[hidden]{display:none}

@@ -1130,13 +1130,9 @@ async function loadAdVideos() {
   toggle.type = "button"; toggle.className = "secondary"; toggle.textContent = item.enabled ? "Hide" : "Show";
   toggle.onclick = async () => {
    toggle.disabled = true;
-   if (!item.enabled) {
-    const off = await db.from("advertisement_videos").update({enabled:false}).neq("id",item.id);
-    if (off.error) { adVideoStatus.textContent = "Could not switch off other videos: " + off.error.message; toggle.disabled=false; return; }
-   }
    const changed = await db.from("advertisement_videos").update({enabled:!item.enabled}).eq("id",item.id);
    if (changed.error) adVideoStatus.textContent = "Update failed: " + changed.error.message;
-   else adVideoStatus.textContent = item.enabled ? "Video hidden from website." : "This company video is now selected for the website.";
+   else adVideoStatus.textContent = item.enabled ? "Video hidden from website." : "This video is now visible on the website.";
    await loadAdVideos();
   };
   const del = document.createElement("button");
@@ -1192,10 +1188,6 @@ adVideoSave.addEventListener("click", async () => {
     });
     upload.findPreviousUploads().then(previous=>{if(previous.length)upload.resumeFromPreviousUpload(previous[0]);upload.start();}).catch(reject);
    });
-  }
-  if (adVideoEnabled.checked) {
-   const off = await db.from("advertisement_videos").update({enabled:false}).neq("id",adVideoEditingId || "00000000-0000-0000-0000-000000000000");
-   if (off.error) throw off.error;
   }
   const values = {company_name:company,description,start_seconds:start,end_seconds:end,enabled:adVideoEnabled.checked};
   let result;

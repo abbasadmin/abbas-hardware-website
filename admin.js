@@ -475,8 +475,9 @@ async function loadProducts() {
  const options=$("category-options");
  options.replaceChildren(...[...new Set((data||[]).map(p=>String(p.category||"").trim()).filter(Boolean))].sort().map(c=>new Option(c,c)));
  $("select-products").checked=false;
- $("admin-products").innerHTML = (data || []).map(p =>
-  `<div class="adminrow">
+ const productRows = data || [];
+ $("admin-products").innerHTML = productRows.map((p, index) =>
+  `<div class="adminrow" data-product-row="${index}" ${index >= 10 ? "hidden" : ""}>
    <span><input type="checkbox" class="select-product" value="${esc(p.id)}" aria-label="Select ${esc(p.name)}"> <b>${esc(p.name)}</b> · ${esc(p.category||"Uncategorized")} · ₹${Number(p.price).toLocaleString("en-IN")} ${Number(p.discount_percent)>0 ? `· ${Number(p.discount_percent)}% off` : ""} · ${p.stock_status === "out_of_stock" ? "Out of Stock" : "In Stock"}</span>
    <span>
     <button class="secondary" data-edit="${p.id}">Edit</button>
@@ -484,6 +485,18 @@ async function loadProducts() {
    </span>
   </div>`
  ).join("") || "No products yet.";
+
+ const toggleProducts = $("toggle-products");
+ let showAllProducts = false;
+ toggleProducts.style.display = productRows.length > 10 ? "inline-block" : "none";
+ toggleProducts.textContent = "Show more (" + Math.max(0, productRows.length - 10) + ")";
+ toggleProducts.onclick = () => {
+  showAllProducts = !showAllProducts;
+  $("admin-products").querySelectorAll("[data-product-row]").forEach((row, index) => {
+   row.hidden = !showAllProducts && index >= 10;
+  });
+  toggleProducts.textContent = showAllProducts ? "Show less" : "Show more (" + (productRows.length - 10) + ")";
+ };
 
  $("admin-products").querySelectorAll("[data-edit]")
   .forEach(b => b.onclick = () => {

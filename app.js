@@ -1,5 +1,6 @@
 document.getElementById("year").textContent = new Date().getFullYear();
 
+async function recordWebsiteVisit(db){try{let id=sessionStorage.getItem("ah_visitor_id");if(!id){id="visitor-"+crypto.randomUUID();sessionStorage.setItem("ah_visitor_id",id);}await db.from("website_visits").insert({visitor_id:id,page_path:location.pathname.slice(0,300),page_title:(document.title||"").slice(0,200),referrer:(document.referrer||"").slice(0,500)});}catch(_){}}
 async function loadCompanyAdvertisement(db) {
  try {
   const {data,error}=await db.from("advertisement_videos").select("id,company_name,description,storage_path,start_seconds,end_seconds,created_at").eq("enabled",true).order("created_at",{ascending:false}).limit(200);
@@ -59,7 +60,8 @@ const list = document.getElementById("product-list");
 if (!configured) { list.innerHTML = '<p class="empty">Product catalogue is being set up. Please contact Abbas Hardware for current prices.</p>'; }
 else {
  const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
- void loadCompanyAdvertisement(db);
+ void recordWebsiteVisit(db);
+  void loadCompanyAdvertisement(db);
  fetchCatalogueProducts(db,"id,name,brand,category,description,price,discount_percent,photo_url,stock_status").then(({data,error})=>{
   if(error){list.textContent="Catalogue temporarily unavailable.";return;}
   if(!data || !data.length){list.innerHTML='<p class="empty">Products will be added soon.</p>';return;}

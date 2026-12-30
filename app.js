@@ -2,7 +2,7 @@ document.getElementById("year").textContent = new Date().getFullYear();
 
 async function loadCompanyAdvertisement(db) {
  try {
-  const {data,error}=await db.from("advertisement_videos").select("id,company_name,description,storage_path,start_seconds,end_seconds,created_at").eq("enabled",true).order("created_at",{ascending:false}).limit(30);
+  const {data,error}=await db.from("advertisement_videos").select("id,company_name,description,storage_path,start_seconds,end_seconds,created_at").eq("enabled",true).order("created_at",{ascending:false}).limit(200);
   if(error||!data||!data.length)return;
   const section=document.createElement("section");
   section.id="our-videos";
@@ -12,8 +12,12 @@ async function loadCompanyAdvertisement(db) {
   const intro=document.createElement("p");
   intro.className="muted";
   intro.textContent="Explore our latest product and company videos.";
+  const search=document.createElement("input");
+  search.type="search";search.className="video-search";search.placeholder="Search videos by company, brand or product…";
+  search.setAttribute("aria-label","Search videos");
   const rail=document.createElement("div");
   rail.className="home-videos-rail";
+  const cards=[];
   data.forEach(item=>{
    const card=document.createElement("article");
    card.className="home-video-card";
@@ -34,8 +38,18 @@ async function loadCompanyAdvertisement(db) {
    card.append(video,title);
    if(item.description){const desc=document.createElement("p");desc.textContent=item.description;card.append(desc);}
    rail.append(card);
+   cards.push({card,item});
   });
-  section.append(heading,intro,rail);
+  const empty=document.createElement("p");empty.className="empty";empty.textContent="No matching videos found.";empty.hidden=true;
+  search.addEventListener("input",()=>{
+   const term=search.value.trim().toLocaleLowerCase();let visible=0;
+   cards.forEach(({card,item})=>{
+    const text=[item.company_name,item.description].map(v=>String(v||"")).join(" ").toLocaleLowerCase();
+    const match=!term||text.includes(term);card.hidden=!match;if(match)visible++;
+   });
+   empty.hidden=visible>0;
+  });
+  section.append(heading,intro,search,rail,empty);
   const products=document.getElementById("products");
   if(products)products.after(section);else document.querySelector("main")?.append(section);
  } catch (_) {}

@@ -472,3 +472,13 @@ textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #
 .catalogue-brand-mark{padding:0;overflow:hidden;background:transparent;border:0}
 .catalogue-brand-mark img{display:block;width:100%;height:100%;object-fit:contain;border-radius:12px}
 @media(max-width:700px){.brand-logo{width:40px;height:40px;flex-basis:40px}}
+
+
+/* Homepage videos: responsive horizontal product-style row */
+.home-videos-section{margin-top:34px}
+.home-videos-rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,32%);gap:18px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;padding:4px 2px 16px;scrollbar-width:thin}
+.home-video-card{min-width:0;overflow:hidden;scroll-snap-align:start;border:1px solid #ded8cc;border-radius:10px;background:#fff;box-shadow:0 5px 18px rgba(20,30,40,.08)}
+.home-video-card video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#080808}
+.home-video-card h3{margin:12px 14px 5px;font-size:16px;color:#172b3c}
+.home-video-card p{margin:0 14px 14px;color:#64748b;font-size:13px;line-height:1.5}
+@media(max-width:700px){.home-videos-rail{grid-auto-columns:minmax(82%,82%);gap:12px}.home-video-card{border-radius:8px}}

@@ -18,7 +18,7 @@ async function openAdminDashboard() {
  if (dashboardLoading) return;
  dashboardLoading = true;
  try {
-  await Promise.allSettled([loadProducts(), loadProductInterest(), loadPartyCatalogues(), loadAdVideos()]);
+  await Promise.allSettled([loadProducts(), loadProductInterest(), loadPartyCatalogues(), loadAdVideos(), loadWebsiteVisits()]);
  } finally {
   dashboardLoading = false;
  }
@@ -1340,3 +1340,5 @@ adVideoSave.addEventListener("click", async () => {
   adVideoStatus.textContent = "Save failed: " + (error.message || "Please try again.");
  } finally { adVideoSave.disabled = false; }
 });
+
+async function loadWebsiteVisits(){const host=document.getElementById("website-visits");if(!host||!db)return;host.textContent="Loading visitor activity…";const {data,error}=await db.from("website_visits").select("visitor_id,page_path,page_title,referrer,created_at").order("created_at",{ascending:false}).limit(500);if(error){host.textContent="Could not load visitor activity: "+error.message;return;}host.replaceChildren();const unique=new Set((data||[]).map(x=>x.visitor_id));const summary=document.createElement("p");summary.className="muted";summary.textContent=(data||[]).length+" page visits · "+unique.size+" distinct anonymous browsers (latest 500 visits)";host.append(summary);if(!data||!data.length){summary.textContent+=" · New visits will appear here.";return;}const search=document.createElement("input");search.type="search";search.placeholder="Search page or visitor ID";search.style.cssText="width:100%;max-width:440px;margin:8px 0;padding:10px";host.append(search);const list=document.createElement("div");host.append(list);const rows=data.map(item=>{const row=document.createElement("div");row.className="adminrow";const title=document.createElement("strong");title.textContent=item.page_title||item.page_path||"Website page";const meta=document.createElement("p");meta.className="muted";meta.textContent=new Date(item.created_at).toLocaleString("en-IN")+" · "+item.page_path+" · "+item.visitor_id.slice(0,20);row.append(title,meta);if(item.referrer){const ref=document.createElement("small");ref.textContent="From: "+item.referrer;row.append(ref);}return {row,item};});const render=()=>{list.replaceChildren();const term=search.value.trim().toLowerCase();rows.filter(({item})=>[item.page_path,item.page_title,item.visitor_id,item.referrer].some(v=>String(v||"").toLowerCase().includes(term))).forEach(({row})=>list.append(row));};search.addEventListener("input",render);render();}

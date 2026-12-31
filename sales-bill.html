@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Sales Bill | Abbas Hardware</title>
+<link rel="icon" type="image/svg+xml" href="/abbas-hardware-icon.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+.bill-wrap{max-width:1000px;margin:28px auto;padding:0 16px}.bill-actions{display:flex;gap:10px;flex-wrap:wrap}.bill-types{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.bill-type{background:#172636;color:#edf2f6;border:1px solid #405164;border-radius:9px;padding:14px;text-align:left}.bill-type[aria-pressed=true]{outline:2px solid #d8ad5b;background:#24394d}.bill-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.bill-grid label{margin:8px 0}.bill-grid input,.bill-grid textarea,.line input,.line select{width:100%;min-width:0}.line-head,.line{display:grid;grid-template-columns:minmax(130px,2fr) 75px 105px 90px 105px 42px;gap:8px;align-items:center}.line-head{font-size:12px;color:#a6b3c0;font-weight:bold;margin:12px 0 5px}.line{margin:7px 0}.line input{padding:9px}.line button{padding:8px}.bill-summary{margin-left:auto;width:min(100%,320px)}.bill-summary div{display:flex;justify-content:space-between;padding:5px 0}.bill-note{color:#a6b3c0;font-size:13px}.bill-preview{background:#fff;color:#172536;padding:28px;margin-top:18px;border-radius:8px}.bill-preview h2{text-align:center;letter-spacing:1px}.bill-preview table{width:100%;border-collapse:collapse;margin:16px 0}.bill-preview th,.bill-preview td{border:1px solid #cbd5e1;padding:8px;text-align:left}.bill-preview .right{text-align:right}.bill-preview .muted{color:#526271}.bill-preview .biz{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #172536;padding-bottom:14px}.bill-preview .biz h3{margin:0}.bill-preview .grand{font-size:19px;font-weight:bold;text-align:right}.hidden{display:none!important}
+@media(max-width:700px){.bill-types{grid-template-columns:1fr}.bill-grid{grid-template-columns:1fr}.line-head{display:none}.line{grid-template-columns:1fr 1fr;gap:7px;padding:10px;border:1px solid #405164;border-radius:8px}.line .item-name{grid-column:1/-1}.line .remove{grid-column:2;justify-self:end}.bill-preview{padding:14px;overflow-x:auto}.bill-preview table{font-size:12px;min-width:560px}}
+@media print{body{background:#fff!important;color:#172536!important}.top,nav,.bill-editor,.bill-actions,footer{display:none!important}.bill-wrap{max-width:none;margin:0;padding:0}.bill-preview{display:block!important;margin:0;padding:12mm;border-radius:0;box-shadow:none}.bill-preview table{page-break-inside:auto}.bill-preview tr{page-break-inside:avoid}.bill-preview .biz{border-color:#172536}}
+</style>
+</head>
+<body>
+<header><div class="top">Abbas Hardware · Sales Billing</div><nav><a class="brand" href="admin.html"><img class="brand-logo" src="/abbas-hardware-icon.svg" alt="Abbas Hardware logo"><span>ABBAS HARDWARE<small>SALES BILLING</small></span></a><a href="admin.html">Back to Admin</a></nav></header>
+<main class="bill-wrap">
+<section class="panel bill-editor">
+<h1>Sales Bill Generator</h1><p class="muted">Choose a separate document type. Fill in the details, preview, then print or save as PDF.</p>
+<div class="bill-types" role="group" aria-label="Bill type">
+<button type="button" class="bill-type" data-type="gst" aria-pressed="true"><strong>1. GST TAX INVOICE</strong><br><small>Tax details included</small></button>
+<button type="button" class="bill-type" data-type="cash" aria-pressed="false"><strong>2. SIMPLE CASH BILL</strong><br><small>No GST calculation</small></button>
+<button type="button" class="bill-type" data-type="estimate" aria-pressed="false"><strong>3. ESTIMATE / PROFORMA</strong><br><small>Not a tax invoice</small></button>
+</div>
+<div class="bill-grid">
+<label>Customer name<input id="customer" placeholder="Customer name"></label>
+<label>Mobile number<input id="mobile" inputmode="tel" placeholder="Mobile number"></label>
+<label>Customer address<textarea id="address" rows="2" placeholder="Address (optional)"></textarea></label>
+<label>Bill date<input id="bill-date" type="date"></label>
+<label>Document / Reference number<input id="reference" placeholder="Enter your approved bill number"></label>
+<label>Payment mode<select id="payment"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Credit / Pending</option></select></label>
+</div>
+<h2>Products</h2>
+<div class="line-head"><span>Product / Description</span><span>Qty</span><span>Rate ₹</span><span class="tax-head">GST %</span><span>Amount ₹</span><span></span></div>
+<div id="bill-lines"></div>
+<button type="button" class="secondary" id="add-line">+ Add product</button>
+<div class="bill-grid" style="margin-top:16px">
+<label>Discount amount ₹<input id="discount" type="number" min="0" step="0.01" value="0"></label>
+<label>Notes (optional)<input id="notes" placeholder="Thank you for your business"></label>
+</div>
+<p class="bill-note" id="type-note">GST invoice: enter each product's applicable GST rate and HSN in the product description if required. Verify tax classification before issuing.</p>
+<div class="bill-actions"><button type="button" id="preview">Preview bill</button><button type="button" class="secondary" id="print">Print / Save PDF</button><button type="button" class="secondary" id="reset">Clear form</button></div>
+</section>
+<section id="bill-preview" class="bill-preview hidden" aria-live="polite"></section>
+</main>
+<footer>Abbas Hardware · Vadapalani, Chennai</footer>
+<script>
+const $=id=>document.getElementById(id);
+const state={type:"gst"};
+const today=new Date();$("bill-date").value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+function money(n){return Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function addLine(name="",qty=1,rate=0,tax=0){const row=document.createElement("div");row.className="line";row.innerHTML='<input class="item-name" aria-label="Product name" placeholder="Product name" value="'+esc(name)+'"><input class="qty" aria-label="Quantity" type="number" min="0.01" step="0.01" value="'+qty+'"><input class="rate" aria-label="Rate" type="number" min="0" step="0.01" value="'+rate+'"><input class="tax" aria-label="GST percent" type="number" min="0" max="40" step="0.01" value="'+tax+'"><input class="amount" aria-label="Amount" readonly value="0.00"><button type="button" class="danger remove" aria-label="Remove product">×</button>';row.querySelector(".remove").onclick=()=>{row.remove();updateLines()};row.querySelectorAll("input").forEach(x=>x.addEventListener("input",updateLines));$("bill-lines").append(row);updateLines()}
+function updateLines(){document.querySelectorAll(".line").forEach(r=>{const q=Number(r.querySelector(".qty").value)||0,rate=Number(r.querySelector(".rate").value)||0;r.querySelector(".amount").value=money(q*rate)});document.querySelectorAll(".tax").forEach(x=>x.disabled=state.type!=="gst");document.querySelector(".tax-head").style.visibility=state.type==="gst"?"visible":"hidden"}
+function setType(type){state.type=type;document.querySelectorAll(".bill-type").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.type===type)));$("type-note").textContent=type==="gst"?"GST tax invoice: enter the applicable GST rate for each item. Confirm HSN, GST rate and place-of-supply before issuing a tax invoice.":type==="cash"?"Simple cash bill: GST is not calculated or displayed. Use only where a non-tax receipt is appropriate.":"Estimate / Proforma: this is a quotation-style estimate, not a tax invoice or proof of payment.";updateLines()}
+document.querySelectorAll(".bill-type").forEach(b=>b.onclick=()=>setType(b.dataset.type));
+function makePreview(){const rows=[...document.querySelectorAll(".line")].map(r=>({name:r.querySelector(".item-name").value.trim(),qty:Number(r.querySelector(".qty").value)||0,rate:Number(r.querySelector(".rate").value)||0,tax:state.type==="gst"?(Number(r.querySelector(".tax").value)||0):0})).filter(x=>x.name);if(!rows.length){alert("Add at least one product.");return false}const subtotal=rows.reduce((s,x)=>s+x.qty*x.rate,0),discount=Math.max(0,Number($("discount").value)||0),taxable=Math.max(0,subtotal-discount),tax=state.type==="gst"?rows.reduce((s,x)=>s+x.qty*x.rate*x.tax/100,0):0;const cgst=tax/2,sgst=tax/2,total=Math.max(0,subtotal-discount+tax);const title=state.type==="gst"?"TAX INVOICE":state.type==="cash"?"CASH BILL":"ESTIMATE / PROFORMA";const taxHead=state.type==="gst"?"<th>GST %</th><th>Tax ₹</th>":"";const items=rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td class="right">'+x.qty+'</td><td class="right">'+money(x.rate)+'</td>'+(state.type==="gst"?'<td class="right">'+x.tax.toFixed(2)+'</td><td class="right">'+money(x.qty*x.rate*x.tax/100)+'</td>':'')+'<td class="right">'+money(x.qty*x.rate)+'</td></tr>').join("");$("bill-preview").innerHTML='<div class="biz"><div><h3>ABBAS HARDWARE</h3><div>92/10, Jawaharlal Nehru Road, 100 Feet Road,<br>Vadapalani, Chennai – 600026</div><div>Phone: 80721 39638 / 70921 23070</div><div>GSTIN: 33DNXPM3969M1ZW</div></div><div class="right"><strong>'+title+'</strong><br>Date: '+esc($("bill-date").value)+'<br>Reference: '+esc($("reference").value||"—")+'</div></div><h2>'+title+'</h2><p><strong>Customer:</strong> '+esc($("customer").value||"Walk-in Customer")+'<br><strong>Mobile:</strong> '+esc($("mobile").value||"—")+'<br><strong>Address:</strong> '+esc($("address").value||"—")+'</p><table><thead><tr><th>Product</th><th>Qty</th><th>Rate ₹</th>'+taxHead+'<th>Amount ₹</th></tr></thead><tbody>'+items+'</tbody></table><div class="bill-summary"><div><span>Subtotal</span><strong>₹'+money(subtotal)+'</strong></div><div><span>Discount</span><strong>₹'+money(discount)+'</strong></div>'+(state.type==="gst"?'<div><span>CGST (illustrative split)</span><strong>₹'+money(cgst)+'</strong></div><div><span>SGST (illustrative split)</span><strong>₹'+money(sgst)+'</strong></div>':'')+'<div class="grand">Total: ₹'+money(total)+'</div></div><p><strong>Payment mode:</strong> '+esc($("payment").value)+'</p><p>'+esc($("notes").value||"Thank you for your business.")+'</p>'+(state.type==="estimate"?'<p><strong>Note:</strong> This is an estimate / proforma document only. It is not a tax invoice or payment receipt.</p>':'')+'<p class="muted">Generated by Abbas Hardware billing tool.</p>';$("bill-preview").classList.remove("hidden");return true}
+$("add-line").onclick=()=>addLine();$("preview").onclick=makePreview;$("print").onclick=()=>{if(makePreview())window.print()};$("reset").onclick=()=>{if(confirm("Clear all bill details?")){["customer","mobile","address","reference","discount","notes"].forEach(id=>$(id).value="");$("bill-lines").replaceChildren();addLine();$("bill-preview").classList.add("hidden")}};addLine();
+</script>
+</body></html>

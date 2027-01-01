@@ -9,7 +9,7 @@
 <main class="sales-wrap"><div class="sales-head"><h1>Sales Billing</h1><span class="sales-muted">GST Invoice · Normal Bill · Estimate</span></div>
 <div class="sales-grid"><section class="sales-card"><h2>Create Bill</h2>
 <div class="sales-field"><label for="bill-type">Bill type</label><select id="bill-type"><option value="gst">GST Invoice</option><option value="normal">Normal Bill</option><option value="estimate">Estimate / Proforma</option></select></div>
-<div class="sales-row"><div class="sales-field"><label for="bill-number">Bill number</label><input id="bill-number" placeholder="AH-0001"></div><div class="sales-field"><label for="bill-date">Date</label><input id="bill-date" type="date"></div></div>
+<div class="sales-row"><div class="sales-field"><label for="bill-number">Bill number</label><input id="bill-number" placeholder="Enter bill number manually" required autocomplete="off"></div><div class="sales-field"><label for="bill-date">Date</label><input id="bill-date" type="date"></div></div>
 <div class="sales-field"><label for="customer">Customer name</label><input id="customer" placeholder="Customer / Party name"></div>
 <div class="sales-row"><div class="sales-field"><label for="customer-gstin">Customer GSTIN (GST invoice)</label><input id="customer-gstin" maxlength="15" placeholder="Optional for B2B"></div><div class="sales-field"><label for="place-state">Place of supply</label><select id="place-state"><option value="Tamil Nadu">Tamil Nadu</option><option value="Other State">Other State</option></select></div></div>
 <div class="sales-field"><label for="product-search">Find product</label><input id="product-search" placeholder="Search product or brand"></div><div id="product-results" class="sales-items"></div>
